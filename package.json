@@ -14,7 +14,7 @@
   "files": [
     "dist",
     "cli",
-    "blender/*.py",
+    "target/release/lightbake-native",
     "manifest.schema.json",
     "LICENSE-*"
   ],

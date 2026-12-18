@@ -2,8 +2,11 @@
 // A gap in the east wall admits the sky and directional light.
 import { Document, NodeIO } from "@gltf-transform/core";
 import { BoxGeometry } from "three";
-import { mkdirSync, cpSync } from "node:fs";
+import { mkdirSync, cpSync, writeFileSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { availableParallelism } from "node:os";
+import { verify } from "./digest.mjs";
+import { collect } from "../cli/scene.mjs";
 const doc = new Document();
 const scene = doc.createScene();
 const buffer = doc.createBuffer();
@@ -12,7 +15,8 @@ const teal = [0.045, 0.26, 0.24];
 const wood = [0.42, 0.21, 0.1];
 function box(name, center, size, color = white) {
   const geo = new BoxGeometry(...size);
-  const attr = (type, data) => doc.createAccessor().setType(type).setArray(data).setBuffer(buffer);
+  const attr = (type, data) =>
+    doc.createAccessor().setType(type).setArray(data).setBuffer(buffer);
   const surface = doc
     .createMaterial()
     .setMetallicFactor(0)
@@ -24,7 +28,10 @@ function box(name, center, size, color = white) {
     .setAttribute("NORMAL", attr("VEC3", geo.attributes.normal.array))
     .setIndices(attr("SCALAR", geo.index.array));
   scene.addChild(
-    doc.createNode(name).setMesh(doc.createMesh().addPrimitive(part)).setTranslation(center),
+    doc
+      .createNode(name)
+      .setMesh(doc.createMesh().addPrimitive(part))
+      .setTranslation(center),
   );
 }
 box("Floor", [0, -0.06, 0], [6, 0.12, 6], wood);
@@ -45,10 +52,54 @@ box("Rug", [0, 0.012, -0.2], [3.8, 0.024, 2], [0.66, 0.48, 0.29]);
 const showcase = process.argv.includes("--showcase");
 const dir = "examples/out";
 mkdirSync(dir, { recursive: true });
-cpSync("node_modules/three/examples/jsm/libs/basis", dir + "/basis", { recursive: true });
+cpSync("node_modules/three/examples/jsm/libs/basis", dir + "/basis", {
+  recursive: true,
+});
 await new NodeIO().write(dir + "/room.glb", doc);
-console.time("Bake, truth and encode");
-execFileSync(
+const threads =
+  process.platform === "linux"
+    ? availableParallelism()
+    : Math.max(1, Math.floor(availableParallelism() / 2));
+const job = {
+  groups: JSON.parse(readFileSync("examples/groups.json")),
+  views: JSON.parse(readFileSync("examples/views.json")),
+  samples: 256,
+  threads,
+};
+if (process.argv.includes("--digest")) {
+  await verify(dir, job.groups, threads);
+  process.exit(0);
+}
+const { parts } = collect(await new NodeIO().read(dir + "/room.glb"));
+const records = parts.map(({ node, p, ids }) => ({
+  matrix: node.getWorldMatrix(),
+  color: p.getMaterial()?.getBaseColorFactor() ?? [1, 1, 1, 1],
+  xyz: ids.map((i) => p.getAttribute("POSITION").getElement(i, [])),
+}));
+writeFileSync(dir + "/mesh.json", JSON.stringify(records));
+writeFileSync(dir + "/job.json", JSON.stringify(job));
+if (!process.argv.includes("--reuse-truth")) {
+  execFileSync(
+    "nice",
+    [
+      "-n",
+      "10",
+      "blender",
+      "-b",
+      "-t",
+      String(threads),
+      "--python-exit-code",
+      "1",
+      "-P",
+      "lab/truth.py",
+      "--",
+      dir,
+    ],
+    { stdio: "inherit" },
+  );
+}
+const start = performance.now();
+const log = execFileSync(
   process.execPath,
   [
     "cli/main.mjs",
@@ -62,9 +113,20 @@ execFileSync(
     showcase ? "1024" : "256",
     "--samples",
     showcase ? "256" : "16",
-    "--views",
-    "examples/views.json",
   ],
-  { stdio: "inherit" },
+  { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
 );
-console.timeEnd("Bake, truth and encode");
+console.log(log);
+const bakeSeconds = Number(log.match(/Native bake seconds ([0-9.]+)/)?.[1]);
+if (!Number.isFinite(bakeSeconds)) throw Error("Missing bake timing");
+writeFileSync(
+  dir + "/bake.json",
+  JSON.stringify({
+    size: showcase ? 1024 : 256,
+    samples: showcase ? 256 : 16,
+    threads,
+    referenceSamples: 256,
+    bakeSeconds,
+    bundleSeconds: (performance.now() - start) / 1000,
+  }),
+);

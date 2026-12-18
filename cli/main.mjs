@@ -1,8 +1,15 @@
 #!/usr/bin/env node
-// Run one bounded Cycles session and encode its outputs.
-// Only the completed bundle and optional reference frames leave the scratch directory.
+// Run the native baker and encode its outputs.
+// Only the completed bundle leaves the scratch directory.
 import { availableParallelism, tmpdir } from "node:os";
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  copyFileSync,
+  rmSync,
+} from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -14,18 +21,33 @@ import { groups, manifest } from "../dist/contract.js";
 const json = (file) => JSON.parse(readFileSync(file, "utf8"));
 function asset(path) {
   const data = readFileSync(path);
-  return { sha256: createHash("sha256").update(data).digest("hex"), bytes: data.length };
+  return {
+    sha256: createHash("sha256").update(data).digest("hex"),
+    bytes: data.length,
+  };
 }
 
 function encode(tmp, out, index, size) {
   const path = tmp + "/" + index;
   execFileSync(
     "basisu",
-    ["-hdr", "-ktx2_zstandard_level", "19", path + ".hdr", "-output_file", path + ".ktx2"],
+    [
+      "-hdr",
+      "-no_multithreading",
+      "-ktx2_zstandard_level",
+      "19",
+      path + ".hdr",
+      "-output_file",
+      path + ".ktx2",
+    ],
     { stdio: "inherit" },
   );
   const data = readFileSync(path + ".ktx2");
-  if (data.readUInt32LE(44) !== 2 || data.readUInt32LE(20) !== size || data.readUInt32LE(24) !== size)
+  if (
+    data.readUInt32LE(44) !== 2 ||
+    data.readUInt32LE(20) !== size ||
+    data.readUInt32LE(24) !== size
+  )
     throw Error("Unexpected KTX2 dimensions or compression");
   if (data.readUInt32LE(40) !== 1) throw Error("Expected one atlas level");
   const info = asset(path + ".ktx2");
@@ -39,14 +61,23 @@ async function bake(input, opts, tmp) {
   const size = manifest.shape.size.parse(Number(opts.size ?? 1024));
   const samples = manifest.shape.samples.parse(Number(opts.samples ?? 64));
   const cores = availableParallelism();
-  const threads = process.platform === "linux" ? cores : Math.max(1, Math.floor(cores / 2));
-  const views = opts.views ? json(opts.views) : undefined;
+  const threads =
+    process.platform === "linux" ? cores : Math.max(1, Math.floor(cores / 2));
+  const start = performance.now();
   const save = await prepare(input, tmp);
-  writeFileSync(tmp + "/job.json", JSON.stringify({ groups: list, size, samples, threads, views }));
-  render(tmp, threads);
+  writeFileSync(
+    tmp + "/job.json",
+    JSON.stringify({ groups: list, size, samples, threads }),
+  );
+  const binary = fileURLToPath(
+    new URL("../target/release/lightbake-native", import.meta.url),
+  );
+  execFileSync("nice", ["-n", "10", binary, tmp], { stdio: "inherit" });
+  console.log("Native bake seconds", (performance.now() - start) / 1000);
   mkdirSync(out, { recursive: true });
   const scene = out + "/scene.glb";
-  if (resolve(input) === scene) throw Error("Choose a separate output directory");
+  if (resolve(input) === scene)
+    throw Error("Choose a separate output directory");
   await save(scene);
   const bundle = manifest.parse({
     version: 1,
@@ -57,10 +88,13 @@ async function bake(input, opts, tmp) {
     groups: list.map((g, i) => ({ ...g, ...encode(tmp, out, i, size) })),
   });
   writeFileSync(out + "/manifest.json", JSON.stringify(bundle, null, 2));
-  if (views) copyFileSync(tmp + "/bake.json", out + "/bake.json");
-  views?.forEach((_, i) => copyFileSync(tmp + "/" + i + ".f32", out + "/" + i + ".f32"));
   console.table(bundle.groups.map(({ id, bytes }) => ({ id, bytes })));
-  console.log("GLB", bundle.scene.bytes, "manifest", asset(out + "/manifest.json").bytes);
+  console.log(
+    "GLB",
+    bundle.scene.bytes,
+    "manifest",
+    asset(out + "/manifest.json").bytes,
+  );
 }
 
 const {
@@ -69,7 +103,7 @@ const {
 } = parseArgs({
   allowPositionals: true,
   options: Object.fromEntries(
-    ["groups", "out", "size", "samples", "views"].map((k) => [k, { type: "string" }]),
+    ["groups", "out", "size", "samples"].map((k) => [k, { type: "string" }]),
   ),
 });
 if (command === "validate") manifest.parse(json(file));
@@ -81,25 +115,3 @@ else if (command === "bake" && file && values.out && values.groups) {
     rmSync(tmp, { recursive: true });
   }
 } else throw Error("lightbake bake scene.glb --groups groups.json --out dir");
-
-function render(tmp, threads) {
-  const script = fileURLToPath(new URL("../blender/render.py", import.meta.url));
-  execFileSync(
-    "nice",
-    [
-      "-n",
-      "10",
-      "blender",
-      "-b",
-      "-t",
-      String(threads),
-      "--python-exit-code",
-      "1",
-      "-P",
-      script,
-      "--",
-      tmp,
-    ],
-    { stdio: "inherit", env: { ...process.env, OPENBLAS_NUM_THREADS: "1", OMP_NUM_THREADS: "1" } },
-  );
-}

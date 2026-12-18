@@ -1,0 +1,120 @@
+// Shared cosine paths estimate all diffuse passes in fixed sample order.
+// Point flux becomes intensity over a sphere, then Lambertian radiance.
+use crate::{atlas::Point, bvh::Tree, scene::Scene};
+use glam::Vec3;
+use serde::Deserialize;
+use std::f32::consts::{PI, TAU};
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum Group {
+    Sky,
+    Sun {
+        direction: Vec3,
+    },
+    Lamp {
+        points: Vec<Vec3>,
+        power: f32,
+        color: Option<Vec3>,
+    },
+}
+struct Stream(u64);
+impl Stream {
+    fn next(&mut self) -> f32 {
+        self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
+        let mut x = self.0;
+        x = (x ^ (x >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+        x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
+        ((x ^ (x >> 31)) >> 40) as f32 / 16777216.
+    }
+    fn cosine(&mut self, n: Vec3) -> Vec3 {
+        let u = self.next();
+        let (s, c) = libm::sincosf(TAU * self.next());
+        let axis = if n.x.abs() > 0.8 { Vec3::Y } else { Vec3::X };
+        let x = n.cross(axis).normalize();
+        n * libm::sqrtf(1. - u) + (x * c + n.cross(x) * s) * libm::sqrtf(u)
+    }
+}
+
+pub struct World<'a> {
+    pub tree: Tree,
+    pub scene: &'a Scene,
+    pub groups: &'a [Group],
+}
+impl World<'_> {
+    pub fn clear(&self, o: Vec3, r: Vec3, d: f32) -> bool {
+        self.tree.hit(&self.scene.faces, o, r, d, true).is_none()
+    }
+    fn direct(&self, o: Vec3, n: Vec3, w: Vec3, out: &mut [Vec3]) {
+        let visible = |r: Vec3, d: f32| {
+            let cos = n.dot(r);
+            if cos > 0. && self.clear(o, r, d) {
+                cos / PI
+            } else {
+                0.
+            }
+        };
+        for (g, value) in self.groups.iter().zip(out) {
+            match g {
+                Group::Sky => (),
+                Group::Sun { direction } => {
+                    *value += w * visible(direction.normalize(), f32::INFINITY)
+                }
+                Group::Lamp {
+                    points,
+                    power,
+                    color,
+                } => {
+                    let mut sum = 0.;
+                    for p in points {
+                        let delta = *p - o;
+                        let d = delta.length();
+                        if d > 0. {
+                            sum += visible(delta / d, d) / (4. * PI * d * d);
+                        }
+                    }
+                    *value += w * color.unwrap_or(Vec3::ONE) * (*power * sum);
+                }
+            }
+        }
+    }
+    pub fn trace(&self, p: Point, samples: usize, out: &mut [Vec3]) {
+        let mut rng = Stream(p.index as u64);
+        let eps = (p.step * 0.001).clamp(1e-5, 0.001);
+        let start = p.p + p.n * eps;
+        self.direct(start, p.n, Vec3::splat(samples as f32), out);
+        for _ in 0..samples {
+            let mut o = start;
+            let mut n = p.n;
+            let mut w = Vec3::ONE;
+            for depth in 0..32 {
+                let r = rng.cosine(n);
+                let Some(hit) = self.tree.hit(&self.scene.faces, o, r, f32::INFINITY, false) else {
+                    for (g, v) in self.groups.iter().zip(out.iter_mut()) {
+                        if matches!(g, Group::Sky) {
+                            *v += w;
+                        }
+                    }
+                    break;
+                };
+                n = self.scene.faces[hit.id].n;
+                if n.dot(r) > 0. {
+                    n = -n;
+                }
+                o = o + r * hit.d + n * eps;
+                w *= self.scene.albedo(hit.id, hit.u, hit.v);
+                if depth >= 2 {
+                    let survive = w.max_element().min(0.9);
+                    if rng.next() >= survive {
+                        break;
+                    }
+                    w /= survive;
+                }
+                self.direct(o, n, w, out);
+            }
+        }
+        for v in out {
+            *v /= samples as f32;
+        }
+    }
+}

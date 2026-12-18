@@ -1,0 +1,107 @@
+// Native diffuse lightmap transport and linear half-float handoff.
+// Each texel owns its stream and accumulation order.
+#![forbid(unsafe_code)]
+mod atlas;
+mod bvh;
+mod filter;
+mod scene;
+mod trace;
+
+use glam::Vec3;
+use half::f16;
+use rayon::prelude::*;
+use serde::Deserialize;
+use std::{fs, path::Path};
+use trace::{Group, World};
+
+pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+#[derive(Deserialize)]
+struct Job {
+    groups: Vec<Group>,
+    size: usize,
+    samples: usize,
+    threads: usize,
+}
+
+pub fn bake(dir: &Path) -> Result<()> {
+    let job: Job = serde_json::from_slice(&fs::read(dir.join("job.json"))?)?;
+    let mut scene = scene::read(&fs::read(dir.join("input.glb"))?)?;
+    let size = job.size;
+    if scene.faces.is_empty()
+        || job.groups.is_empty()
+        || job.samples == 0
+        || !(4..=16384).contains(&size)
+    {
+        return Err("Invalid job".into());
+    }
+    if scene.pack {
+        atlas::pack(&mut scene.faces, size)?;
+        let uv: Vec<_> = scene
+            .faces
+            .iter()
+            .flat_map(|t| t.uv)
+            .flat_map(|p| p.to_array())
+            .flat_map(f32::to_le_bytes)
+            .collect();
+        fs::write(dir.join("uv.bin"), uv)?;
+    }
+    let points = atlas::raster(&scene.faces, size)?;
+    let world = World {
+        tree: bvh::Tree::new(&scene.faces),
+        scene: &scene,
+        groups: &job.groups,
+    };
+    let count = job.groups.len();
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(job.threads)
+        .build()?;
+    let values = pool.install(|| {
+        let mut raw = vec![Vec3::ZERO; points.len() * count];
+        raw.par_chunks_mut(count)
+            .zip(&points)
+            .for_each(|(out, p)| world.trace(*p, job.samples, out));
+        filter::smooth(&world, &points, &raw)
+    });
+    output(dir, size, count, &points, &values)
+}
+
+fn output(
+    dir: &Path,
+    size: usize,
+    count: usize,
+    points: &[atlas::Point],
+    values: &[Vec3],
+) -> Result<()> {
+    let grid = filter::dilate(size, points);
+    for i in 0..count {
+        let mut hdr =
+            format!("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {size} +X {size}\n").into_bytes();
+        for &j in &grid {
+            let rgb = if j == usize::MAX {
+                Vec3::ZERO
+            } else {
+                values[j * count + i]
+            };
+            hdr.extend(rgbe(rgb));
+        }
+        fs::write(dir.join(format!("{i}.hdr")), hdr)?;
+    }
+    Ok(())
+}
+
+fn rgbe(rgb: Vec3) -> [u8; 4] {
+    let half = rgb
+        .to_array()
+        .map(|v| f16::from_f32(v.clamp(0., 65504.)).to_f32());
+    let peak = Vec3::from_array(half).max_element();
+    if peak == 0. {
+        return [0; 4];
+    }
+    let (_, e) = libm::frexpf(peak);
+    let [r, g, b] = half.map(|v| libm::ldexpf(v, 8 - e) as u8);
+    [r, g, b, (128 + e) as u8]
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,18 +1,13 @@
-# Bake diffuse transport for independent emitters and optionally render reference cameras.
-# The atlas stays in glTF row order throughout the encoder handoff.
+# Render linear reference cameras for the room comparison.
+# Geometry is supplied in scene traversal order.
 import json
 import math
 import sys
-import time
 from pathlib import Path
 
 import bpy
 import numpy as np
 from mathutils import Vector
-
-sys.path.insert(0, str(Path(__file__).parent))
-from smooth import filter_image, kernel
-
 
 def axes(v):
     return Vector((v[0], -v[2], v[1]))
@@ -26,7 +21,6 @@ def surface(color):
     shader = nodes.get("Principled BSDF")
     shader.inputs["Base Color"].default_value = color
     shader.inputs["Roughness"].default_value = 1
-    nodes.active = nodes.new("ShaderNodeTexImage")
     return material
 
 
@@ -57,26 +51,6 @@ def geometry(parts, scene):
     return obj
 
 
-def atlas(mesh, parts, folder, size):
-    mesh.uv_layers.new(name="Atlas")
-    order = np.array([loop.vertex_index for loop in mesh.loops])
-    if parts[0]["uv"] is None:
-        # Margin is a percentage. Reserve up to three pixels around each chart.
-        margin = min(1.0, 300 / size)
-        bpy.ops.uv.lightmap_pack(PREF_CONTEXT="ALL_FACES", PREF_NEW_UVLAYER=False, PREF_MARGIN_DIV=margin)
-        flat = np.empty(len(order) * 2, np.float32)
-        mesh.uv_layers.active.data.foreach_get("uv", flat)
-        uv = flat.reshape(-1, 2)[np.argsort(order)].clip(0, 1)
-        uv.tofile(folder / "uv.bin")
-    else:
-        uv = np.concatenate([part["uv"] for part in parts]).astype(np.float32)
-    if not ((uv >= 0) & (uv <= 1)).all():
-        raise ValueError("Atlas coordinates must lie in the unit square")
-    mesh.uv_layers.active.data.foreach_set("uv", uv[order].flatten())
-    mesh.update()
-    return uv
-
-
 def illuminate(scene, groups):
     for obj in list(scene.objects):
         if obj.type == "LIGHT":
@@ -100,31 +74,6 @@ def illuminate(scene, groups):
             else:
                 obj.location = axes(point)
                 data.shadow_soft_size = .06
-
-
-def bake(scene, obj, size, weights, path):
-    image = bpy.data.images.new("Pass", size, size, float_buffer=True)
-    for mat in obj.data.materials:
-        mat.node_tree.nodes.active.image = image
-    scene.render.bake.use_pass_color = False
-    scene.render.bake.use_pass_direct = True
-    scene.render.bake.use_pass_indirect = True
-    scene.render.bake.margin = 0
-    bpy.ops.object.bake(type="DIFFUSE")
-    filter_image(image, size, *weights)
-    pixels = np.empty(size * size * 4, np.float32)
-    image.pixels.foreach_get(pixels)
-    half = pixels.reshape(-1, 4)[:, :3].clip(0, 65504).astype(np.float16)
-    error = np.abs(half.astype(np.float32) - pixels.reshape(-1, 4)[:, :3])
-    print("Half max absolute error", float(error.max()))
-    rgb = half.astype(np.float32)
-    exponent = np.frexp(rgb.max(axis=1))[1]
-    rgbe = np.zeros((len(rgb), 4), np.uint8)
-    rgbe[:, :3] = np.ldexp(rgb, 8 - exponent[:, None])
-    rgbe[:, 3] = np.where(rgb.any(axis=1), exponent + 128, 0)
-    header = f"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {size} +X {size}\n"
-    path.write_bytes(header.encode() + rgbe.tobytes())
-    bpy.data.images.remove(image)
 
 
 def reference(scene, groups, views, folder):
@@ -157,7 +106,6 @@ def main():
     folder = Path(sys.argv[-1])
     parts = json.loads((folder / "mesh.json").read_text())
     job = json.loads((folder / "job.json").read_text())
-    size = job["size"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -170,21 +118,8 @@ def main():
     scene.world = bpy.data.worlds.new("Environment")
     if scene.world.node_tree is None:
         scene.world.use_nodes = True
-    start = time.monotonic()
-    obj = geometry(parts, scene)
-    uv = atlas(obj.data, parts, folder, size)
-    weights = kernel(obj, uv, size)
-    for index, group in enumerate(job["groups"]):
-        illuminate(scene, [group])
-        bake(scene, obj, size, weights, folder / f"{index}.hdr")
-    report = dict(blender=bpy.app.version_string, size=size, samples=scene.cycles.samples,
-                  referenceSamples=max(32, scene.cycles.samples),
-                  seed=scene.cycles.seed, threads=scene.render.threads,
-                  bakeSeconds=round(time.monotonic() - start, 2))
-    (folder / "bake.json").write_text(json.dumps(report))
-    print(json.dumps(report), flush=True)
-    if job.get("views"):
-        reference(scene, job["groups"], job["views"], folder)
+    geometry(parts, scene)
+    reference(scene, job["groups"], job["views"], folder)
 
 
 main()

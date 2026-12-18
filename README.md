@@ -5,11 +5,13 @@ Licensed under MIT OR Apache-2.0. See [MIT](LICENSE-MIT) and [Apache-2.0](LICENS
 
 ## Run the room
 
-Use Node 22.18 or later, Blender with Cycles and NumPy, and an HDR-capable basisu on PATH.
+Use Node 22.18 or later, Rust and an HDR-capable basisu on PATH.
+Only the lab reference cameras and point-source calibration require Blender with Cycles and NumPy.
 Supported Blender range is 4.3.2 through 5.2.x. Endpoint tests use 4.3.2 and 5.2.6 LTS.
 The browser needs WebGL 2, half-float render targets, Web Crypto and worker support.
 
 ```sh
+cargo build --release --locked
 npm ci && npm test && npm run build
 npx playwright install chromium --only-shell
 npm run lab
@@ -38,14 +40,14 @@ directory. Supply a glTF 2.0 file or GLB with static triangle surfaces in metres
 | sun | Unit irradiance, Y-up direction toward the source |
 | lamp | One or more Y-up points, power per point in Cycles units, optional linear RGB color |
 
-The direct accessor reader handles normalized UVs and world transforms. Blender's glTF
-importer can drop TEXCOORD_1 when TEXCOORD_0 is absent. Existing UVs must form one shared,
-non-overlapping atlas with padding. Missing UVs or repeated placements trigger a full repack.
-Blender Lightmap Pack runs on the joined world-space triangles and ships with Blender, so the
-bake needs no additional native unwrap dependency. Expanding indexed corners lets the new
-UVs split across seams. Always render the resulting `scene.glb`.
+Build the release binary for the target platform before invoking the CLI. The CLI normalizes
+GLB or glTF input to an embedded GLB. The native reader resolves node transforms, base color
+textures and normalized atlas coordinates, including TEXCOORD_1 without TEXCOORD_0.
+Existing UVs must form one shared, non-overlapping atlas with padding. Missing UVs or repeated
+placements trigger a full repack. The native skyline packer reserves four texels around each
+chart. Always render the resulting `scene.glb`.
 
-Cycles traces direct and indirect diffuse light separately for each group with receiver
+The [native tracer](PROVENANCE.md) shares paths between groups with receiver
 color excluded. For each covered pixel, barycentric interpolation recovers a world position.
 A Gaussian averages up to 16 nearest samples within 24 cm on the same plane. A ray lifted
 5 mm off the surface rejects obstructed pairs. At intersections, a back-face hit
@@ -101,7 +103,7 @@ npm run showcase
 node lab/crops.mjs examples/out/fast.png examples/out/sheet.png
 ```
 
-### Fixture results
+### Historical reference bakes
 
 Both bakes used version 5.2.6, seed 0 and eight CPU threads. Times include geometry,
 packing, six diffuse passes and filtering. They exclude truth rendering, encoding and scoring.
@@ -138,11 +140,11 @@ surfaces with identical normals can meet without triggering this mask.
 | 1024² × 256 | 1 | 23.16 | 38.06 | 38.09 | 34.17 | 34.27 | 0.918 |
 | 1024² × 256 | 2 | 19.71 | 37.96 | 37.99 | 34.06 | 34.20 | 0.938 |
 
-The CLI traces at least 32 reference samples, increasing to the bake sample count above 32.
-For the sample control, run the fixture CLI with `--size 256 --samples 256` and the same views.
-To rescore the fast bundle, save a copy of its output directory, replace its two `.f32` files
-with the showcase references, set `referenceSamples` to 256 in its `bake.json` and run
-`node lab/run.mjs` with that directory at `examples/out/`.
+The lab now traces 256 reference samples at both settings. To reuse existing reference frames,
+run `node lab/fixture.mjs --showcase --reuse-truth && node lab/run.mjs`. To compare the fast
+native UV and RGBE digest across thread counts and architectures, run
+`node lab/fixture.mjs --digest` after the release build. Run
+`blender -b --python-exit-code 1 -P lab/lamp.py` for point-source calibration.
 
 ### Wall detail
 
@@ -173,7 +175,7 @@ averaging unrelated charts at coarse levels. Zstandard level 19 controls lossles
 
 - The default scene is static. Freeze deformation and unpack compressed meshes before baking.
   Lines, points, skinning, morphs and extension-specific materials are outside this pipeline.
-- The bake uses flat faces and base color factors. Texture variation, transparency, emission,
+- The bake uses flat faces and nearest repeat sampling of PNG or JPEG textures. Transparency, emission,
   metallic reflections and normal maps are omitted from transport. Use diffuse opaque surfaces.
 - Sparse sun directions crossfade shadows. Small charts can lose detail and low sample counts
   leave noise. More padding and resolution help with bleeding. Corner expansion increases GLB size.
