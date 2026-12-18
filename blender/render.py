@@ -56,11 +56,13 @@ def geometry(parts, scene):
     return obj
 
 
-def atlas(mesh, parts, folder):
+def atlas(mesh, parts, folder, size):
     mesh.uv_layers.new(name="Atlas")
     order = np.array([loop.vertex_index for loop in mesh.loops])
     if parts[0]["uv"] is None:
-        bpy.ops.uv.lightmap_pack(PREF_CONTEXT="ALL_FACES", PREF_NEW_UVLAYER=False, PREF_MARGIN_DIV=.2)
+        # Margin is a percentage. Reserve up to three pixels around each chart.
+        margin = min(1.0, 300 / size)
+        bpy.ops.uv.lightmap_pack(PREF_CONTEXT="ALL_FACES", PREF_NEW_UVLAYER=False, PREF_MARGIN_DIV=margin)
         flat = np.empty(len(order) * 2, np.float32)
         mesh.uv_layers.active.data.foreach_get("uv", flat)
         uv = flat.reshape(-1, 2)[np.argsort(order)].clip(0, 1)
@@ -166,7 +168,7 @@ def main():
     scene.world.use_nodes = True
     start = time.monotonic()
     obj = geometry(parts, scene)
-    uv = atlas(obj.data, parts, folder)
+    uv = atlas(obj.data, parts, folder, size)
     weights = kernel(obj, uv, size)
     for index, group in enumerate(job["groups"]):
         illuminate(scene, [group])

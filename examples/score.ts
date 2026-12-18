@@ -33,6 +33,9 @@ export async function compare(
   sheet.width = w * 3;
   sheet.height = h * views.length + 24;
   const ctx = sheet.getContext("2d")!;
+  ctx.fillStyle = "#171c1b";
+  ctx.fillRect(0, 0, sheet.width, 24);
+  ctx.fillStyle = "#fff5e2";
   ctx.font = "14px sans-serif";
   ["Cycles", "Dynamic", "Baked"].forEach((s, i) => ctx.fillText(s, i * w + 8, 17));
   const scores = [];
