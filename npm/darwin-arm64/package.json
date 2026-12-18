@@ -10,6 +10,8 @@
   ],
   "files": [
     "lightbake-native",
+    "basisu",
+    "licenses",
     "LICENSE-*"
   ]
 }

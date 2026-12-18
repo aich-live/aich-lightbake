@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { runNative } from "./native.mjs";
+import { encoder, runNative } from "./native.mjs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { prepare } from "./scene.mjs";
@@ -30,7 +30,7 @@ function asset(path) {
 function encode(tmp, out, index, size) {
   const path = tmp + "/" + index;
   execFileSync(
-    "basisu",
+    encoder(),
     [
       "-hdr",
       "-no_multithreading",

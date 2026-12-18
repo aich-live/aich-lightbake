@@ -14,14 +14,31 @@ export function platform(os, cpu, glibc) {
   return os + "-" + cpu + suffix;
 }
 
-export function binary(override = process.env.LIGHTBAKE_BINARY) {
+function currentTarget() {
   const glibc =
     process.platform === "linux" &&
     process.report.getReport().header.glibcVersionRuntime;
-  const target = platform(process.platform, process.arch, glibc);
+  return platform(process.platform, process.arch, glibc);
+}
+
+const suffix = process.platform === "win32" ? ".exe" : "";
+
+export function encoder(override = process.env.LIGHTBAKE_BASISU) {
+  const target = currentTarget();
+  if (supported.includes(target)) {
+    try {
+      return require.resolve(name + "-" + target + "/basisu" + suffix);
+    } catch (error) {
+      if (error.code !== "MODULE_NOT_FOUND") throw error;
+    }
+  }
+  return override || "basisu";
+}
+
+export function binary(override = process.env.LIGHTBAKE_BINARY) {
+  const target = currentTarget();
   const pkg = name + "-" + target;
-  const exe =
-    process.platform === "win32" ? "lightbake-native.exe" : "lightbake-native";
+  const exe = "lightbake-native" + suffix;
   try {
     if (!override && !supported.includes(target))
       throw Error("Unsupported platform");
@@ -50,6 +67,6 @@ export function runNative(dir) {
   const path = binary();
   const options = { stdio: "inherit" };
   if (process.platform === "darwin")
-    execFileSync("nice", ["-n", "10", path, dir], options);
+    execFileSync("/usr/bin/nice", ["-n", "10", path, dir], options);
   else execFileSync(path, [dir], options);
 }

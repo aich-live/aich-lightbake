@@ -5,7 +5,8 @@ Licensed under MIT OR Apache-2.0. See [MIT](LICENSE-MIT) and [Apache-2.0](LICENS
 
 ## Install
 
-Use Node 22.18 or later and put an HDR-capable `basisu` with Zstandard support on PATH.
+Use Node 22.18 or later. Each supported platform package includes the baker and
+`basisu` v2_50 with HDR and Zstandard support. Encoder notices are in `licenses/basisu`.
 Baking needs neither a Rust toolchain nor Blender.
 
 ```sh
@@ -47,7 +48,9 @@ export LIGHTBAKE_BINARY="$(command -v lightbake-native)"
 ```
 
 For development, the source lockfile links local platform manifests without binaries.
-Build the checkout and set the override before using the CLI, fixture or digest.
+Build the checkout and set the baker override before using the CLI, fixture or digest.
+If the package lacks the encoder, the CLI uses `LIGHTBAKE_BASISU` and then `basisu` on PATH.
+For source builds, use an HDR-capable encoder with Zstandard support.
 
 ## Run the room
 

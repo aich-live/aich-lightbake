@@ -68,23 +68,18 @@ jobs:
           cargo build --locked --release ${CROSS:+--target "$CROSS"}
           export LIGHTBAKE_BINARY="target/${CROSS:+$CROSS/}release/lightbake-native$EXT"
           node lab/fixture.mjs --digest
-          bash scripts/pack.sh "$PLATFORM" "$LIGHTBAKE_BINARY" "$PWD/packages"
           mkdir assets
           cp "$LIGHTBAKE_BINARY" "assets/lightbake-native-$PLATFORM$EXT"
-      - uses: actions/checkout@v4
-        with:
-          repository: BinomialLLC/basis_universal
-          ref: v2_0_2
-          path: encoder
-          persist-credentials: false
-      - name: Install tarballs and bake
-        if: "!matrix.cross"
-        run: bash scripts/encoder.sh
-      - name: Install tarballs and bake under musl
-        if: matrix.cross
-        run: |
-          docker run --rm -v "$PWD:/work" -w /work node:24-alpine \
-            sh -ec 'apk add --no-cache bash build-base cmake && bash scripts/encoder.sh'
+          if [[ -n $CROSS ]]; then
+            mkdir packages
+            docker run --rm -v "$PWD:/work" -w /work -e GITHUB_ACTIONS -e PLATFORM \
+              -e LIGHTBAKE_BINARY node:24-alpine sh -ec '
+                apk add --no-cache bash build-base cmake curl
+                bash scripts/package.sh
+              '
+          else
+            bash scripts/package.sh
+          fi
       - name: Keep one tested copy of the portable package
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
