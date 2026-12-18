@@ -1,0 +1,44 @@
+{
+  "name": "aich-lightbake",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "bin": {
+    "lightbake": "cli/main.mjs"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./schema": "./manifest.schema.json"
+  },
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "cli",
+    "blender/*.py",
+    "manifest.schema.json",
+    "LICENSE-*"
+  ],
+  "scripts": {
+    "test": "node --import tsx --test test/*.mjs",
+    "build": "tsc && tsc --noEmit --rootDir . -p examples",
+    "fixture": "node lab/fixture.mjs",
+    "demo": "vite examples",
+    "lab": "npm run fixture && node lab/run.mjs"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "zod": "^4.1.0"
+  },
+  "peerDependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "three": "0.187.0",
+    "@types/three": "0.187.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "playwright": "1.56.1",
+    "vite": "^7.2.0",
+    "prettier": "^3.6.0"
+  }
+}

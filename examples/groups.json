@@ -1,0 +1,23 @@
+[
+  { "kind": "sky", "id": "sky" },
+  { "kind": "sun", "id": "early", "direction": [1, 0.55, -0.35] },
+  { "kind": "sun", "id": "high", "direction": [1, 1, 0] },
+  { "kind": "sun", "id": "late", "direction": [1, 0.55, 0.35] },
+  {
+    "kind": "lamp",
+    "id": "reading",
+    "points": [[-1.7, 1.45, -1.2]],
+    "power": 24,
+    "color": [1, 0.56, 0.28]
+  },
+  {
+    "kind": "lamp",
+    "id": "pendants",
+    "points": [
+      [1, 2.55, 1],
+      [-1, 2.55, 1]
+    ],
+    "power": 14,
+    "color": [1, 0.85, 0.65]
+  }
+]
