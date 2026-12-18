@@ -18,14 +18,21 @@ export function grade(raw: Float32Array, w: number, h: number) {
   }
   return image;
 }
-export function psnr(a: Uint8ClampedArray, b: Uint8ClampedArray) {
+export function psnr(a: Uint8ClampedArray, b: Uint8ClampedArray, mask?: Uint8Array) {
   let error = 0;
-  for (let i = 0; i < a.length; i++) if (i % 4 !== 3) error += (a[i] - b[i]) ** 2;
-  return 10 * Math.log10((255 ** 2 * a.length * 0.75) / error);
+  let count = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    if (mask && !mask[i / 4]) continue;
+    for (let c = i; c < i + 3; c++) error += (a[c] - b[c]) ** 2;
+    count++;
+  }
+  if (!count) throw Error("Empty comparison band");
+  return 10 * Math.log10((255 ** 2 * count * 3) / error);
 }
 export async function compare(
   views: { width: number; height: number }[],
   plain: Float32Array[],
+  masks: Uint8Array[],
   lit: Float32Array[],
 ) {
   const { width: w, height: h } = views[0];
@@ -50,6 +57,8 @@ export async function compare(
       view: i + 1,
       dynamic: psnr(a, b),
       baked: psnr(a, c),
+      seam: psnr(a, c, masks[i]),
+      edgePixels: masks[i].reduce((n, x) => n + x, 0),
       dynamicSSIM: ssim(a, b, w),
       bakedSSIM: ssim(a, c, w),
     });

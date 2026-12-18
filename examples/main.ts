@@ -3,6 +3,7 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { load, type Lighting, type Vector } from "../src/index.js";
+import { edgeBand } from "./edges.js";
 import { compare } from "./score.js";
 const renderer = new T.WebGLRenderer({ canvas: document.querySelector("canvas")! });
 const data = await load(renderer, new URL("./out/", location.href), "./out/basis/");
@@ -64,11 +65,17 @@ async function lab() {
   scene.add(lights);
   const plain = views.map((_, i) => capture(i));
   scene.remove(lights);
+  const normals = new T.MeshNormalMaterial();
+  scene.overrideMaterial = normals;
+  const masks = views.map(({ width, height }, i) => edgeBand(capture(i), width, height));
+  scene.overrideMaterial = null;
+  normals.dispose();
   data.update(state);
   data.apply(room);
   return compare(
     views,
     plain,
+    masks,
     views.map((_, i) => capture(i)),
   );
 }
