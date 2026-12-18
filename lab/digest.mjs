@@ -20,4 +20,5 @@ export async function verify(dir, groups, workers) {
   const parallel = digest(workers);
   console.log(process.platform, process.arch, workers, single, parallel);
   assert.equal(single, parallel);
+  assert.equal(single, "a6fb531d6d826bd0e4520d6b9aed891cbd04cefdaf775b64c1d7b3774a006835");
 }

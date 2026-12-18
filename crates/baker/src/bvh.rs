@@ -1,4 +1,4 @@
-// Median splits along the longest centroid axis.
+// Surface-area splits separate large enclosing surfaces from small objects.
 // Flat preorder traversal skips entire subtrees on a slab miss.
 use crate::scene::Triangle;
 use glam::Vec3;
@@ -40,10 +40,7 @@ impl Tree {
             leaf: (ids.len() == 1).then_some(ids[0]),
         });
         if ids.len() > 1 {
-            let axis = (hi - lo).max_position();
-            let mid = ids.len() / 2;
-            let key = |i: usize| f[i].p.iter().map(|p| p[axis]).sum::<f32>();
-            ids.select_nth_unstable_by(mid, |&a, &b| key(a).total_cmp(&key(b)).then(a.cmp(&b)));
+            let mid = split(f, ids);
             let (left, right) = ids.split_at_mut(mid);
             self.build(f, left);
             self.build(f, right);
@@ -96,4 +93,44 @@ impl Tree {
         }
         result
     }
+}
+
+fn areas(f: &[Triangle], ids: impl Iterator<Item = usize>) -> Vec<f32> {
+    let mut lo = Vec3::splat(f32::INFINITY);
+    let mut hi = -lo;
+    ids.enumerate()
+        .map(|(i, id)| {
+            for p in f[id].p {
+                lo = lo.min(p);
+                hi = hi.max(p);
+            }
+            let d = hi - lo;
+            (d.x * d.y + d.y * d.z + d.z * d.x) * (i + 1) as f32
+        })
+        .collect()
+}
+
+fn split(f: &[Triangle], ids: &mut [usize]) -> usize {
+    let n = ids.len();
+    let mut cost = f32::INFINITY;
+    let mut best = (0, n / 2);
+    let sort = |ids: &mut [usize], axis: usize| {
+        let key = |i: usize| f[i].p.iter().map(|p| p[axis]).sum::<f32>();
+        ids.sort_unstable_by(|&a, &b| key(a).total_cmp(&key(b)).then(a.cmp(&b)));
+    };
+    for axis in 0..3 {
+        sort(ids, axis);
+        let left = areas(f, ids.iter().copied());
+        let right = areas(f, ids.iter().rev().copied());
+        let margin = (n / 16).max(1);
+        for i in margin..=n - margin {
+            let score = left[i - 1] + right[n - 1 - i];
+            if score < cost {
+                best = (axis, i);
+                cost = score;
+            }
+        }
+    }
+    sort(ids, best.0);
+    best.1
 }

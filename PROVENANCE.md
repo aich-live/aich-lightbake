@@ -7,7 +7,15 @@ The point source distributes flux over 4π steradians. A unit white diffuse rece
 incident irradiance by π. At one metre on axis the response to 24 units is 6/π².
 The independent reference experiment in `lab/lamp.py` measures this quantity.
 
-The acceleration structure uses median splits and slab tests as described in chapter 7
+At secondary hits a rough dielectric approximation redistributes the normal-incidence
+reflectance of an index 1.5 interface into the diffuse lobe. The effective reflectance
+is 0.04 + 0.96 times linear albedo. The receiver itself contributes no material factor.
+The first hemisphere sample uses equal-area strata on the projected disk, with independent
+samples for any remainder. Paths include up to four indirect interactions with roulette
+on the fourth. Primary visibility uses 16 disk probes at 6 cm radius for point lights and
+0.00459 radians for directional lights. Secondary visibility uses the centre direction.
+
+The acceleration structure uses surface-area splits and slab tests as described in chapter 7
 of the same text. Triangle intersections use the determinant method from
 [Fast, Minimum Storage Ray-Triangle Intersection](https://doi.org/10.1080/10867651.1997.10487468).
 Per-texel streams use the 64-bit mixing function from

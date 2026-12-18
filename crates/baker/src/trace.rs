@@ -138,7 +138,9 @@ impl World<'_> {
                     n = -n;
                 }
                 o = o + r * hit.d + n * eps;
-                w *= self.scene.albedo(hit.id, hit.u, hit.v);
+                // Approximate the rough dielectric interface as a diffuse lobe.
+                // F0 at index 1.5 is 0.04, leaving 0.96 for base color.
+                w *= self.scene.albedo(hit.id, hit.u, hit.v) * 0.96 + Vec3::splat(0.04);
                 if depth >= 3 {
                     let survive = w.max_element().min(0.9);
                     if rng.next() >= survive {

@@ -186,3 +186,47 @@ fn normalized_second_channel_survives_mirrored_hierarchy() {
     assert_eq!(face.p[1], Vec3::X);
     assert_eq!(face.uv, [Vec2::ZERO, Vec2::X, Vec2::Y]);
 }
+
+// The horizontal chart continues half a texel behind the vertical one.
+// Bilinear reads at the joint should see the lit floor on both sides.
+#[test]
+fn corner_preserves_perpendicular_transport() {
+    let scene = Scene {
+        faces: vec![wall(0.)],
+        images: vec![],
+        pack: false,
+    };
+    let world = World {
+        tree: bvh::Tree::new(&scene.faces),
+        scene: &scene,
+        groups: &[Group::Sky],
+    };
+    let mut points = vec![];
+    let mut raw = vec![];
+    for row in 0..8 {
+        for col in 0..8 {
+            let x = (col as f32 - 0.5) * 0.1;
+            let y = (row as f32 + 0.5) * 0.1;
+            let base = (row + 2) * 24 + col + 2;
+            points.push(Point {
+                p: Vec3::new(x, y, 0.),
+                n: Vec3::Z,
+                step: 0.1,
+                index: base,
+            });
+            raw.push(if col == 0 { Vec3::ZERO } else { Vec3::ONE });
+            points.push(Point {
+                p: Vec3::new(0., y, x + 0.1),
+                n: Vec3::X,
+                step: 0.1,
+                index: base + 12,
+            });
+            raw.push(Vec3::splat(0.2));
+        }
+    }
+    let result = filter::smooth(&world, &points, &raw);
+    let grid = filter::dilate(24, &points);
+    let pixel = |x: usize| result[grid[5 * 24 + x]].x;
+    assert!(((pixel(2) + pixel(3)) * 0.5 - 1.).abs() < 1e-5);
+    assert!((pixel(14) - 0.2).abs() < 1e-5);
+}

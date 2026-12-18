@@ -50,10 +50,10 @@ chart. Always render the resulting `scene.glb`.
 The [native tracer](PROVENANCE.md) shares paths between groups with receiver
 color excluded. For each covered pixel, barycentric interpolation recovers a world position.
 A Gaussian averages up to 16 nearest samples within 24 cm on the same plane. A ray lifted
-5 mm off the surface rejects obstructed pairs. At intersections, a back-face hit
-confirmed by a reverse ray identifies a buried sample. Copy the nearest eligible coplanar
-sample's filtered value before four rounds of edge dilation fill gutters. The donor search
-expands from 16 to 64 candidates when fewer than five taps survive and no donor was found.
+5 mm off the surface rejects obstructed pairs. If that ray exits through a back face and
+the reverse ray hits the same boundary, the buried sample takes its visible neighbor's
+filtered value. Crowded corners search up to 64 candidates for this extension.
+Four rounds of edge dilation fill gutters.
 Rows start at v = 0. Half-float RGB passes through RGBE to basisu for UASTC HDR 4x4 KTX2
 with Zstandard. Each file is named `<sha256>.ktx2`. The [schema](manifest.schema.json)
 describes version 1. The runtime validator also checks unique IDs and nonzero sun vectors.
@@ -102,6 +102,27 @@ cp examples/out/sheet.png examples/out/fast.png
 npm run showcase
 node lab/crops.mjs examples/out/fast.png examples/out/sheet.png
 ```
+
+### Native bake comparison
+
+Both views use 256-sample reference frames. Values within a pair follow view order.
+The default camera integrates a 5×5 grid in linear light. Seam PSNR covers visible normal
+discontinuities expanded by one pixel, with 7,605 and 9,915 pixels in the two masks.
+The reference bake rows use the recorded seam-corrected results at revision `398029a`.
+Measurements used eight threads on an 8-CPU Linux machine. Wall times exclude compression,
+reference rendering and scoring. Load varied between runs.
+
+| Bake | Size × samples | Seconds | PSNR (dB) | SSIM | Seam PSNR (dB) |
+| --- | --- | ---: | --- | --- | --- |
+| Reference | 256² × 16 | 1.88 | 34.188 / 34.791 | .877 / .904 | 30.16 / 30.92 |
+| Native | 256² × 16 | 0.34 | 34.613 / 35.407 | .886 / .911 | 31.18 / 32.14 |
+| Reference | 1024² × 256 | 364.63 | 38.094 / 37.993 | .918 / .938 | 34.27 / 34.20 |
+| Native | 1024² × 256 | 41.78 | 38.102 / 38.121 | .918 / .937 | 34.19 / 34.33 |
+
+Run `node lab/run.mjs --single` on the same bundle to reproduce the original centre-sample
+comparison. Native fast PSNR was 33.77 / 33.92 dB with SSIM .875 / .898 and seam PSNR
+28.11 / 27.89 dB. Native showcase PSNR was 36.70 / 35.83 dB with SSIM .907 / .925 and
+seam PSNR 29.94 / 28.81 dB. The original comparison follows below.
 
 ### Historical reference bakes
 

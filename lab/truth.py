@@ -111,6 +111,7 @@ def main():
     scene.render.engine = "CYCLES"
     scene.render.threads_mode = "FIXED"
     scene.render.threads = job["threads"]
+    print("Diffuse bounce limit", scene.cycles.diffuse_bounces)
     scene.cycles.seed = 0
     scene.cycles.samples = job["samples"]
     scene.cycles.use_adaptive_sampling = False
