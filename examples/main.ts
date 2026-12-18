@@ -49,7 +49,8 @@ function baseline() {
   }
   return lights;
 }
-function capture(i: number, scale = 5) {
+const coverage = location.search === "?lab-single" ? 1 : 5;
+function capture(i: number, scale = coverage) {
   const { width: w, height: h } = views[i];
   const target = new T.WebGLRenderTarget(w * scale, h * scale, { type: T.HalfFloatType });
   renderer.setRenderTarget(target);
@@ -120,5 +121,5 @@ function demo() {
   slider("Pendants", 1, 1, (v) => (state.lamps.pendants = v));
   draw();
 }
-if (location.search === "?lab") Object.assign(window, { result: lab() });
+if (location.search === "?lab" || location.search === "?lab-single") Object.assign(window, { result: lab() });
 else demo();

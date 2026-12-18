@@ -14,7 +14,8 @@ try {
   const page = await browser.newPage();
   page.on("console", (msg) => console.log(msg.text()));
   page.on("pageerror", (err) => console.error(err));
-  await page.goto(server.resolvedUrls.local[0] + "?lab");
+  const single = process.argv.includes("--single");
+  await page.goto(server.resolvedUrls.local[0] + (single ? "?lab-single" : "?lab"));
   await page.waitForFunction(() => window.result !== undefined, null, { timeout: 90000 });
   const { png, scores } = await page.evaluate(() => window.result);
   if (!scores.length || scores.some((row) => !Object.values(row).every(Number.isFinite)))
@@ -24,7 +25,7 @@ try {
   const manifest = read("manifest.json");
   const bytes = statSync("examples/out/manifest.json").size + manifest.scene.bytes +
     manifest.groups.reduce((n, group) => n + group.bytes, 0);
-  const report = { ...read("bake.json"), bytes, scores };
+  const report = { ...read("bake.json"), coverage: single ? 1 : 5, bytes, scores };
   writeFileSync("examples/out/results.json", JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report));
   writeFileSync("examples/out/sheet.png", Buffer.from(png.split(",")[1], "base64"));

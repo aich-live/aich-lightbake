@@ -27,9 +27,10 @@ impl Stream {
         x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
         ((x ^ (x >> 31)) >> 40) as f32 / 16777216.
     }
-    fn cosine(&mut self, n: Vec3) -> Vec3 {
-        let u = self.next();
-        let (s, c) = libm::sincosf(TAU * self.next());
+    fn cosine(&mut self, n: Vec3, cell: usize, width: usize) -> Vec3 {
+        let u = (self.next() + (cell % width) as f32) / width as f32;
+        let angle = (self.next() + (cell / width) as f32) / width as f32;
+        let (s, c) = libm::sincosf(TAU * angle);
         let axis = if n.x.abs() > 0.8 { Vec3::Y } else { Vec3::X };
         let x = n.cross(axis).normalize();
         n * libm::sqrtf(1. - u) + (x * c + n.cross(x) * s) * libm::sqrtf(u)
@@ -45,11 +46,38 @@ impl World<'_> {
     pub fn clear(&self, o: Vec3, r: Vec3, d: f32) -> bool {
         self.tree.hit(&self.scene.faces, o, r, d, true).is_none()
     }
-    fn direct(&self, o: Vec3, n: Vec3, w: Vec3, out: &mut [Vec3]) {
+    // Integrate receiver visibility over the projected emitter disk.
+    // Retain point-source falloff and unit directional irradiance.
+    fn visibility(&self, o: Vec3, r: Vec3, d: f32, radius: f32) -> f32 {
+        if radius == 0. {
+            return if self.clear(o, r, d) { 1. } else { 0. };
+        }
+        let axis = if r.x.abs() > 0.8 { Vec3::Y } else { Vec3::X };
+        let x = r.cross(axis).normalize();
+        let y = r.cross(x);
+        let mut open = 0;
+        for i in 0..16 {
+            let (a, b) = libm::sincosf(i as f32 * 2.3999631);
+            let offset = (a * x + b * y) * radius * libm::sqrtf((i as f32 + 0.5) / 16.);
+            if self.clear(o, r + offset, d) {
+                open += 1;
+            }
+        }
+        open as f32 / 16.
+    }
+
+    fn direct(&self, o: Vec3, n: Vec3, w: Vec3, out: &mut [Vec3], primary: bool) {
         let visible = |r: Vec3, d: f32| {
             let cos = n.dot(r);
-            if cos > 0. && self.clear(o, r, d) {
-                cos / PI
+            if cos > 0. {
+                let radius = if !primary {
+                    0.
+                } else if d.is_infinite() {
+                    0.00459
+                } else {
+                    0.06 / d
+                };
+                cos * self.visibility(o, r, d, radius) / PI
             } else {
                 0.
             }
@@ -82,13 +110,18 @@ impl World<'_> {
         let mut rng = Stream(p.index as u64);
         let eps = (p.step * 0.001).clamp(1e-5, 0.001);
         let start = p.p + p.n * eps;
-        self.direct(start, p.n, Vec3::splat(samples as f32), out);
-        for _ in 0..samples {
+        self.direct(start, p.n, Vec3::splat(samples as f32), out, true);
+        let width = libm::sqrtf(samples as f32) as usize;
+        for i in 0..samples {
             let mut o = start;
             let mut n = p.n;
             let mut w = Vec3::ONE;
-            for depth in 0..32 {
-                let r = rng.cosine(n);
+            for depth in 0..5 {
+                let r = if depth == 0 && i < width * width {
+                    rng.cosine(n, i, width)
+                } else {
+                    rng.cosine(n, 0, 1)
+                };
                 let Some(hit) = self.tree.hit(&self.scene.faces, o, r, f32::INFINITY, false) else {
                     for (g, v) in self.groups.iter().zip(out.iter_mut()) {
                         if matches!(g, Group::Sky) {
@@ -97,20 +130,23 @@ impl World<'_> {
                     }
                     break;
                 };
+                if depth == 4 {
+                    break;
+                }
                 n = self.scene.faces[hit.id].n;
                 if n.dot(r) > 0. {
                     n = -n;
                 }
                 o = o + r * hit.d + n * eps;
                 w *= self.scene.albedo(hit.id, hit.u, hit.v);
-                if depth >= 2 {
+                if depth >= 3 {
                     let survive = w.max_element().min(0.9);
                     if rng.next() >= survive {
                         break;
                     }
                     w /= survive;
                 }
-                self.direct(o, n, w, out);
+                self.direct(o, n, w, out, false);
             }
         }
         for v in out {
