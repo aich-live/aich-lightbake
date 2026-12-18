@@ -5,7 +5,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { load, type Lighting, type Vector } from "../src/index.js";
 import { edgeBand } from "./edges.js";
 import { compare } from "./score.js";
-const renderer = new T.WebGLRenderer({ canvas: document.querySelector("canvas")! });
+const renderer = new T.WebGLRenderer({ antialias: true, canvas: document.querySelector("canvas")! });
 const data = await load(renderer, new URL("./out/", location.href), "./out/basis/");
 const room = (await new GLTFLoader().parseAsync(data.scene, "")).scene;
 const scene = new T.Scene().add(room);
@@ -49,16 +49,26 @@ function baseline() {
   }
   return lights;
 }
-function capture(i: number) {
+function capture(i: number, scale = 5) {
   const { width: w, height: h } = views[i];
-  const target = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType });
+  const target = new T.WebGLRenderTarget(w * scale, h * scale, { type: T.HalfFloatType });
   renderer.setRenderTarget(target);
   renderer.render(scene, camera(i));
-  const raw = new Uint16Array(w * h * 4);
-  renderer.readRenderTargetPixels(target, 0, 0, w, h, raw);
+  const raw = new Uint16Array(target.width * target.height * 4);
+  renderer.readRenderTargetPixels(target, 0, 0, target.width, target.height, raw);
   renderer.setRenderTarget(null);
   target.dispose();
-  return Float32Array.from(raw, T.DataUtils.fromHalfFloat);
+  // Integrate pixel coverage in linear light before grading either lighting path.
+  const frame = new Float32Array(w * h * 4);
+  for (let y = 0; y < h * scale; y++) {
+    for (let x = 0; x < w * scale; x++) {
+      const src = 4 * (y * w * scale + x);
+      const dst = 4 * (Math.floor(y / scale) * w + Math.floor(x / scale));
+      for (let c = 0; c < 4; c++)
+        frame[dst + c] += T.DataUtils.fromHalfFloat(raw[src + c]) / (scale * scale);
+    }
+  }
+  return frame;
 }
 async function lab() {
   const lights = baseline();
@@ -67,7 +77,7 @@ async function lab() {
   scene.remove(lights);
   const normals = new T.MeshNormalMaterial();
   scene.overrideMaterial = normals;
-  const masks = views.map(({ width, height }, i) => edgeBand(capture(i), width, height));
+  const masks = views.map(({ width, height }, i) => edgeBand(capture(i, 1), width, height));
   scene.overrideMaterial = null;
   normals.dispose();
   data.update(state);
