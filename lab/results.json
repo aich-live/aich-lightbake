@@ -25,7 +25,7 @@
       }
     ]
   },
-  "fast": {
+  "beforeFast": {
     "blender": "5.2.6 LTS",
     "size": 256,
     "samples": 16,
@@ -39,6 +39,8 @@
         "view": 1,
         "dynamic": 23.133997106192492,
         "baked": 33.24619872676904,
+        "seam": 27.53579264986771,
+        "edgePixels": 7605,
         "dynamicSSIM": 0.8576926471217963,
         "bakedSSIM": 0.8629192982404296
       },
@@ -46,8 +48,40 @@
         "view": 2,
         "dynamic": 19.696725629822282,
         "baked": 33.30547267684852,
+        "seam": 27.241450745439085,
+        "edgePixels": 9915,
         "dynamicSSIM": 0.847867483550939,
         "bakedSSIM": 0.8894075859097298
+      }
+    ]
+  },
+  "fast": {
+    "blender": "5.2.6 LTS",
+    "size": 256,
+    "samples": 16,
+    "referenceSamples": 256,
+    "seed": 0,
+    "threads": 8,
+    "bakeSeconds": 1.88,
+    "bytes": 228082,
+    "scores": [
+      {
+        "view": 1,
+        "dynamic": 23.15897792783064,
+        "baked": 34.18826278285236,
+        "seam": 30.160282749593446,
+        "edgePixels": 7605,
+        "dynamicSSIM": 0.8613938239682231,
+        "bakedSSIM": 0.8770427376093894
+      },
+      {
+        "view": 2,
+        "dynamic": 19.710076908336426,
+        "baked": 34.791447004838744,
+        "seam": 30.92301739070601,
+        "edgePixels": 9915,
+        "dynamicSSIM": 0.8518637126798808,
+        "bakedSSIM": 0.9039620327546771
       }
     ]
   },
@@ -77,20 +111,21 @@
       }
     ]
   },
-  "showcase": {
+  "beforeShowcase": {
     "blender": "5.2.6 LTS",
     "size": 1024,
     "samples": 256,
     "seed": 0,
     "threads": 8,
     "bakeSeconds": 937.15,
-    "referenceSamples": 256,
     "bytes": 2457687,
     "scores": [
       {
         "view": 1,
         "dynamic": 23.133997106192492,
         "baked": 36.642745314858416,
+        "seam": 29.9898051960804,
+        "edgePixels": 7605,
         "dynamicSSIM": 0.8576926471217963,
         "bakedSSIM": 0.9068251664651137
       },
@@ -98,9 +133,162 @@
         "view": 2,
         "dynamic": 19.696725629822282,
         "baked": 35.70306196792235,
+        "seam": 28.69613949508121,
+        "edgePixels": 9915,
         "dynamicSSIM": 0.847867483550939,
         "bakedSSIM": 0.9261931750691499
       }
+    ],
+    "referenceSamples": 256
+  },
+  "showcase": {
+    "blender": "5.2.6 LTS",
+    "size": 1024,
+    "samples": 256,
+    "referenceSamples": 256,
+    "seed": 0,
+    "threads": 8,
+    "bakeSeconds": 364.63,
+    "bytes": 2474918,
+    "scores": [
+      {
+        "view": 1,
+        "dynamic": 23.15897792783064,
+        "baked": 38.09388851851844,
+        "seam": 34.27003155803813,
+        "edgePixels": 7605,
+        "dynamicSSIM": 0.8613938239682231,
+        "bakedSSIM": 0.9182360015051733
+      },
+      {
+        "view": 2,
+        "dynamic": 19.710076908336426,
+        "baked": 37.99291634595309,
+        "seam": 34.19942953376567,
+        "edgePixels": 9915,
+        "dynamicSSIM": 0.8518637126798808,
+        "bakedSSIM": 0.9375800821302298
+      }
     ]
+  },
+  "singleSampleFast": {
+    "blender": "5.2.6 LTS",
+    "size": 256,
+    "samples": 16,
+    "referenceSamples": 256,
+    "seed": 0,
+    "threads": 8,
+    "bakeSeconds": 1.91,
+    "bytes": 228082,
+    "scores": [
+      {
+        "view": 1,
+        "dynamic": 23.133997106192492,
+        "baked": 33.4646558942366,
+        "seam": 27.859598648585706,
+        "edgePixels": 7605,
+        "dynamicSSIM": 0.8576926471217963,
+        "bakedSSIM": 0.8650129777846699
+      },
+      {
+        "view": 2,
+        "dynamic": 19.696725629822282,
+        "baked": 33.446910910814424,
+        "seam": 27.362097099415198,
+        "edgePixels": 9915,
+        "dynamicSSIM": 0.847867483550939,
+        "bakedSSIM": 0.8905116557304283
+      }
+    ]
+  },
+  "singleSampleShowcase": {
+    "blender": "5.2.6 LTS",
+    "size": 1024,
+    "samples": 256,
+    "referenceSamples": 256,
+    "seed": 0,
+    "threads": 8,
+    "bakeSeconds": 363.1,
+    "bytes": 2474918,
+    "scores": [
+      {
+        "view": 1,
+        "dynamic": 23.133997106192492,
+        "baked": 36.91845412427658,
+        "seam": 30.606592807638616,
+        "edgePixels": 7605,
+        "dynamicSSIM": 0.8576926471217963,
+        "bakedSSIM": 0.9101821895316712
+      },
+      {
+        "view": 2,
+        "dynamic": 19.696725629822282,
+        "baked": 35.804244478694734,
+        "seam": 28.880588176583835,
+        "edgePixels": 9915,
+        "dynamicSSIM": 0.847867483550939,
+        "bakedSSIM": 0.9277477062675941
+      }
+    ]
+  },
+  "coverageBeforeFast": {
+    "blender": "5.2.6 LTS",
+    "size": 256,
+    "samples": 16,
+    "referenceSamples": 256,
+    "seed": 0,
+    "threads": 8,
+    "bakeSeconds": 3.97,
+    "bytes": 222764,
+    "scores": [
+      {
+        "view": 1,
+        "dynamic": 23.15897792783064,
+        "baked": 34.009894274408886,
+        "seam": 29.81270164157565,
+        "edgePixels": 7605,
+        "dynamicSSIM": 0.8613938239682231,
+        "bakedSSIM": 0.8765150854911848
+      },
+      {
+        "view": 2,
+        "dynamic": 19.710076908336426,
+        "baked": 34.641299076060676,
+        "seam": 30.69462818171509,
+        "edgePixels": 9915,
+        "dynamicSSIM": 0.8518637126798808,
+        "bakedSSIM": 0.9031536132236055
+      }
+    ]
+  },
+  "coverageBeforeShowcase": {
+    "blender": "5.2.6 LTS",
+    "size": 1024,
+    "samples": 256,
+    "seed": 0,
+    "threads": 8,
+    "bakeSeconds": 937.15,
+    "bytes": 2457687,
+    "scores": [
+      {
+        "view": 1,
+        "dynamic": 23.15897792783064,
+        "baked": 38.05988771161665,
+        "seam": 34.17416860430267,
+        "edgePixels": 7605,
+        "dynamicSSIM": 0.8613938239682231,
+        "bakedSSIM": 0.9181248008857217
+      },
+      {
+        "view": 2,
+        "dynamic": 19.710076908336426,
+        "baked": 37.957055071196756,
+        "seam": 34.057630370202524,
+        "edgePixels": 9915,
+        "dynamicSSIM": 0.8518637126798808,
+        "bakedSSIM": 0.9375662263964976
+      }
+    ],
+    "referenceSamples": 256
   }
 }

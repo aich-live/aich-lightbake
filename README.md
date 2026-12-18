@@ -48,7 +48,10 @@ UVs split across seams. Always render the resulting `scene.glb`.
 Cycles traces direct and indirect diffuse light separately for each group with receiver
 color excluded. For each covered pixel, barycentric interpolation recovers a world position.
 A Gaussian averages up to 16 nearest samples within 24 cm on the same plane. A ray lifted
-5 mm off the surface rejects obstructed pairs. Four rounds of edge dilation fill gutters.
+5 mm off the surface rejects obstructed pairs. At intersections, a back-face hit
+confirmed by a reverse ray identifies a buried sample. Copy the nearest eligible coplanar
+sample's filtered value before four rounds of edge dilation fill gutters. The donor search
+expands from 16 to 64 candidates when fewer than five taps survive and no donor was found.
 Rows start at v = 0. Half-float RGB passes through RGBE to basisu for UASTC HDR 4x4 KTX2
 with Zstandard. Each file is named `<sha256>.ktx2`. The [schema](manifest.schema.json)
 describes version 1. The runtime validator also checks unique IDs and nonzero sun vectors.
@@ -100,47 +103,46 @@ node lab/crops.mjs examples/out/fast.png examples/out/sheet.png
 
 ### Fixture results
 
-All runs used seed 0, eight threads on a shared 8-CPU Linux machine, basisu 2.50 and three.js r187.
-Bake time covers geometry, packing, six diffuse passes and filtering. It excludes reference rendering,
-encoding and browser scoring. CPU contention varied between runs.
+Both bakes used version 5.2.6, seed 0 and eight CPU threads. Times include geometry,
+packing, six diffuse passes and filtering. They exclude truth rendering, encoding and scoring.
 
-| Blender | Atlas | Samples | Bake (s) | Bundle (bytes) |
-| --- | ---: | ---: | ---: | ---: |
-| 4.3.2 | 256² | 16 | 4.85 | 219,536 |
-| 5.2.6 | 256² | 16 | 3.97 | 222,764 |
-| 5.2.6 | 256² | 256 | 50.44 | 222,966 |
-| 5.2.6 | 1024² | 256 | 937.15 | 2,457,687 |
+| Atlas | Samples | Bake (s) | Bundle (bytes) |
+| --- | ---: | ---: | ---: |
+| 256² | 16 | 1.88 | 228,082 |
+| 1024² | 256 | 364.63 | 2,474,918 |
 
-The [measurements](lab/results.json) below use the same 256-sample path-traced frames for all
-three 5.2.6 bakes. The contact sheet shows the showcase run. Increasing samples alone improved
-PSNR by 1.84 and 1.21 dB. Increasing resolution at 256 samples added 1.56 and 1.18 dB.
+The [measurements](lab/results.json) use the same 256-sample reference frames before and
+after extension. The final sheet uses the second table. Each output pixel averages a 5×5 grid
+of linear samples in both lighting paths to resolve subpixel cushion gaps. The mask uses native
+resolution. All PSNR columns are in dB. Seam PSNR uses the same graded RGB error
+restricted to visible folds and silhouettes. Mark both pixels of each horizontal or vertical
+pair whose encoded view normals differ by at least 0.2 in Euclidean distance, then expand
+one pixel in all directions. The masks cover 7,605 and 9,915 pixels respectively. Parallel
+surfaces with identical normals can meet without triggering this mask.
 
-| 256-sample truth | View | Dynamic dB | Baked dB | Dynamic SSIM | Baked SSIM |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 256² × 16 | 1 | 23.13 | 33.25 | 0.858 | 0.863 |
-| 256² × 16 | 2 | 19.70 | 33.31 | 0.848 | 0.889 |
-| 256² × 256 | 1 | 23.13 | 35.08 | 0.858 | 0.890 |
-| 256² × 256 | 2 | 19.70 | 34.52 | 0.848 | 0.911 |
-| 1024² × 256 | 1 | 23.13 | 36.64 | 0.858 | 0.907 |
-| 1024² × 256 | 2 | 19.70 | 35.70 | 0.848 | 0.926 |
+### Single centre sample
+
+| Bake | View | Dynamic | Before | After | Seam before | Seam after | SSIM after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 256² × 16 | 1 | 23.13 | 33.25 | 33.46 | 27.54 | 27.86 | 0.865 |
+| 256² × 16 | 2 | 19.70 | 33.31 | 33.45 | 27.24 | 27.36 | 0.891 |
+| 1024² × 256 | 1 | 23.13 | 36.64 | 36.92 | 29.99 | 30.61 | 0.910 |
+| 1024² × 256 | 2 | 19.70 | 35.70 | 35.80 | 28.70 | 28.88 | 0.928 |
+
+### 5×5 coverage
+
+| Bake | View | Dynamic | Before | After | Seam before | Seam after | SSIM after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 256² × 16 | 1 | 23.16 | 34.01 | 34.19 | 29.81 | 30.16 | 0.877 |
+| 256² × 16 | 2 | 19.71 | 34.64 | 34.79 | 30.69 | 30.92 | 0.904 |
+| 1024² × 256 | 1 | 23.16 | 38.06 | 38.09 | 34.17 | 34.27 | 0.918 |
+| 1024² × 256 | 2 | 19.71 | 37.96 | 37.99 | 34.06 | 34.20 | 0.938 |
 
 The CLI traces at least 32 reference samples, increasing to the bake sample count above 32.
 For the sample control, run the fixture CLI with `--size 256 --samples 256` and the same views.
 To rescore the fast bundle, save a copy of its output directory, replace its two `.f32` files
 with the showcase references, set `referenceSamples` to 256 in its `bake.json` and run
 `node lab/run.mjs` with that directory at `examples/out/`.
-
-For comparison with the original 32-sample reference, the 4.3.2 rerun reproduced the published
-bundle size and scores. On 5.2.6 the showcase scored 30.07 and 31.03 dB against 32-sample truth.
-
-| 32-sample truth | View | Dynamic dB | Baked dB | Dynamic SSIM | Baked SSIM |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 4.3.2 fast | 1 | 22.39 | 29.17 | 0.535 | 0.559 |
-| 4.3.2 fast | 2 | 19.40 | 30.19 | 0.605 | 0.659 |
-| 5.2.6 fast | 1 | 22.39 | 29.08 | 0.535 | 0.559 |
-| 5.2.6 fast | 2 | 19.40 | 30.06 | 0.605 | 0.657 |
-| 5.2.6 showcase | 1 | 22.39 | 30.07 | 0.535 | 0.580 |
-| 5.2.6 showcase | 2 | 19.40 | 31.03 | 0.605 | 0.676 |
 
 ### Wall detail
 
@@ -159,9 +161,9 @@ shadow detail. Both adaptive sampling and image denoising are disabled.
 
 In separate 5.2.6 fast runs against 32-sample truth, bypassing the average reduced PSNR to
 27.96/29.20 dB. Disabling four-pixel dilation reduced it to 27.42/28.39 dB. Keep both stages.
-The pack requests up to three pixels of margin per chart. Thin dark lines remain at some
-wall joints. Increasing UASTC HDR 4×4 effort from default 1 to 3 gave only 29.10/30.08 dB
-and increased the bundle to 236,008 bytes, so the showcase retains default effort.
+The [atlas and texel probes](docs/investigation-seams.md) show how covered samples
+inside overlapping walls and beneath cushions entered bilinear reads. The corner regression
+isolates this error with two planes and synthetic transport.
 
 Maximum absolute half-float rounding error was below 0.00049 in both runs. Each KTX2 has one
 level and the mixed half-float target uses linear sampling without mip generation. This avoids
