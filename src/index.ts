@@ -117,7 +117,7 @@ export async function load(renderer: T.WebGLRenderer, base: URL, transcoderPath:
       const data = await verified(new URL(group.sha256 + ".ktx2", base), group);
       const map = await new Promise<T.Texture>((ok, fail) => loader.parse(data, ok, fail));
       maps.push(map);
-      if (map.image.width !== bundle.size || map.image.height !== bundle.size)
+      if (map.width !== bundle.size || map.height !== bundle.size)
         throw Error("Wrong atlas size");
     }
     return { scene, bundle, ...mixer(renderer, bundle, maps) };
