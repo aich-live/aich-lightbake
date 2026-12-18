@@ -1,0 +1,18 @@
+{
+  "name": "aich-lightbake-linux-x64-glibc",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "libc": [
+    "glibc"
+  ],
+  "files": [
+    "lightbake-native",
+    "LICENSE-*"
+  ]
+}

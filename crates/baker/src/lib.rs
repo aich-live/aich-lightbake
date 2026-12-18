@@ -1,5 +1,5 @@
-// Native diffuse lightmap transport and linear half-float handoff.
-// Each texel owns its stream and accumulation order.
+//! Native diffuse lightmap transport for prepared static scenes.
+//! Each texel owns its stream and accumulation order.
 #![forbid(unsafe_code)]
 mod atlas;
 mod bvh;
@@ -24,6 +24,8 @@ struct Job {
     threads: usize,
 }
 
+/// Read a prepared `input.glb` and `job.json` and write one HDR atlas per group.
+/// Generated texture coordinates, when requested, are returned in `uv.bin`.
 pub fn bake(dir: &Path) -> Result<()> {
     let job: Job = serde_json::from_slice(&fs::read(dir.join("job.json"))?)?;
     let mut scene = scene::read(&fs::read(dir.join("input.glb"))?)?;

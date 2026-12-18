@@ -3,6 +3,11 @@ name = "lightbake-native"
 version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
+description = "Deterministic CPU baker for diffuse lightmaps from static glTF scenes"
+readme = "README.md"
+documentation = "https://docs.rs/lightbake-native"
+keywords = ["lightmap", "gltf", "rendering", "baking"]
+categories = ["graphics", "command-line-utilities"]
 
 [dependencies]
 glam = { version = "0.30", features = ["scalar-math", "serde"] }

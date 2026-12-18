@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
+import { runNative } from "./native.mjs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { prepare } from "./scene.mjs";
@@ -69,10 +69,7 @@ async function bake(input, opts, tmp) {
     tmp + "/job.json",
     JSON.stringify({ groups: list, size, samples, threads }),
   );
-  const binary = fileURLToPath(
-    new URL("../target/release/lightbake-native", import.meta.url),
-  );
-  execFileSync("nice", ["-n", "10", binary, tmp], { stdio: "inherit" });
+  runNative(tmp);
   console.log("Native bake seconds", (performance.now() - start) / 1000);
   mkdirSync(out, { recursive: true });
   const scene = out + "/scene.glb";

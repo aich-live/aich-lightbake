@@ -14,7 +14,6 @@
   "files": [
     "dist",
     "cli",
-    "target/release/lightbake-native",
     "manifest.schema.json",
     "LICENSE-*"
   ],
@@ -41,5 +40,13 @@
     "playwright": "1.56.1",
     "vite": "^7.2.0",
     "prettier": "^3.6.0"
+  },
+  "optionalDependencies": {
+    "aich-lightbake-darwin-arm64": "0.1.0",
+    "aich-lightbake-darwin-x64": "0.1.0",
+    "aich-lightbake-linux-x64-glibc": "0.1.0",
+    "aich-lightbake-linux-x64-musl": "0.1.0",
+    "aich-lightbake-linux-arm64-glibc": "0.1.0",
+    "aich-lightbake-win32-x64": "0.1.0"
   }
 }

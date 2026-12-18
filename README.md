@@ -3,15 +3,61 @@
 Bake static diffuse global illumination for three.js and vary the lighting at runtime.
 Licensed under MIT OR Apache-2.0. See [MIT](LICENSE-MIT) and [Apache-2.0](LICENSE-APACHE).
 
+## Install
+
+Use Node 22.18 or later and put an HDR-capable `basisu` with Zstandard support on PATH.
+Baking needs neither a Rust toolchain nor Blender.
+
+```sh
+npm install aich-lightbake
+npx lightbake bake scene.glb --groups groups.json --out out
+npx lightbake validate out/manifest.json
+```
+
+Keep optional dependencies enabled. The CLI selects one exact-version
+`aich-lightbake-<platform>` package by Node OS, CPU and Linux C library.
+
+| OS | Platform suffix |
+| --- | --- |
+| macOS | `darwin-arm64`, `darwin-x64` |
+| Linux with glibc | `linux-x64-glibc`, `linux-arm64-glibc` |
+| Linux with musl | `linux-x64-musl` |
+| Windows | `win32-x64` |
+
+### Verify the binary
+
+Before baking, the CLI runs `lightbake-native --version` and checks the exact version.
+This checks compatibility. For byte verification, download `SHA256SUMS` from the matching
+release and compare the installed file's SHA-256 with the `lightbake-native-<platform>`
+entry (append `.exe` on Windows). For example, on macOS arm64 run
+
+```sh
+shasum -a 256 node_modules/aich-lightbake-darwin-arm64/lightbake-native
+grep 'lightbake-native-darwin-arm64$' SHA256SUMS
+```
+
+### Build from source
+
+To supply a missing platform binary, install the matching crate and set the override
+to its executable. Use the installed npm package version in place of `0.1.0` for other releases.
+
+```sh
+cargo install lightbake-native --version '=0.1.0' --locked
+export LIGHTBAKE_BINARY="$(command -v lightbake-native)"
+```
+
+For development, the source lockfile links local platform manifests without binaries.
+Build the checkout and set the override before using the CLI, fixture or digest.
+
 ## Run the room
 
-Use Node 22.18 or later, Rust and an HDR-capable basisu on PATH.
 Only the lab reference cameras and point-source calibration require Blender with Cycles and NumPy.
 Supported Blender range is 4.3.2 through 5.2.x. Endpoint tests use 4.3.2 and 5.2.6 LTS.
 The browser needs WebGL 2, half-float render targets, Web Crypto and worker support.
 
 ```sh
-cargo build --release --locked
+cargo install --path crates/baker --locked
+export LIGHTBAKE_BINARY="$(command -v lightbake-native)"
 npm ci && npm test && npm run build
 npx playwright install chromium --only-shell
 npm run lab

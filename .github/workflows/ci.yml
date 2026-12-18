@@ -1,0 +1,171 @@
+# Test packaged executables on their target platforms.
+# Only tagged builds export binaries for distribution.
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux-x64-glibc
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64-glibc
+          - os: macos-latest
+            platform: darwin-arm64
+          - os: macos-15-intel
+            platform: darwin-x64
+          - os: windows-latest
+            platform: win32-x64
+            ext: .exe
+          - os: ubuntu-latest
+            platform: linux-x64-musl
+            cross: x86_64-unknown-linux-musl
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: ${{ matrix.cross }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --release -- --test-threads=1
+        env:
+          RAYON_NUM_THREADS: "1"
+      - run: cargo test --locked --release -- --test-threads=4
+        env:
+          RAYON_NUM_THREADS: "4"
+      - run: npm ci && npm test && npm run build
+      - name: Build, verify the pinned digest and pack
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          CROSS: ${{ matrix.cross }}
+          EXT: ${{ matrix.ext }}
+        run: |
+          if [[ $GITHUB_REF == refs/tags/* ]]; then
+            test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          fi
+          if [[ -n $CROSS ]]; then
+            sudo apt-get update
+            sudo apt-get install -y musl-tools
+          fi
+          cargo build --locked --release ${CROSS:+--target "$CROSS"}
+          export LIGHTBAKE_BINARY="target/${CROSS:+$CROSS/}release/lightbake-native$EXT"
+          node lab/fixture.mjs --digest
+          bash scripts/pack.sh "$PLATFORM" "$LIGHTBAKE_BINARY" "$PWD/packages"
+          mkdir assets
+          cp "$LIGHTBAKE_BINARY" "assets/lightbake-native-$PLATFORM$EXT"
+      - uses: actions/checkout@v4
+        with:
+          repository: BinomialLLC/basis_universal
+          ref: v2_0_2
+          path: encoder
+          persist-credentials: false
+      - name: Install tarballs and bake
+        if: "!matrix.cross"
+        run: bash scripts/encoder.sh
+      - name: Install tarballs and bake under musl
+        if: matrix.cross
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work node:24-alpine \
+            sh -ec 'apk add --no-cache bash build-base cmake && bash scripts/encoder.sh'
+      - name: Keep one tested copy of the portable package
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mv packages/aich-lightbake-${{ matrix.platform }}-*.tgz assets/
+          if [[ "${{ matrix.platform }}" == linux-x64-glibc ]]; then
+            mv packages/*.tgz assets/
+          fi
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: release-${{ matrix.platform }}
+          path: assets/
+          if-no-files-found: error
+
+  release-options:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    outputs:
+      npm: ${{ steps.flags.outputs.npm }}
+      crates: ${{ steps.flags.outputs.crates }}
+    steps:
+      - id: flags
+        run: |
+          echo "npm=${{ secrets.NPM_TOKEN != '' || vars.NPM_TRUSTED == 'true' }}" >> "$GITHUB_OUTPUT"
+          echo "crates=${{ secrets.CARGO_REGISTRY_TOKEN != '' || vars.CRATES_TRUSTED == 'true' }}" \
+            >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: [test, release-options]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+      - run: |
+          sha256sum lightbake-native-* > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --generate-notes lightbake-native-* SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  npm:
+    needs: [release, release-options]
+    if: needs.release-options.outputs.npm == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: |
+          for package in aich-lightbake-{darwin,linux,win32}-*.tgz; do
+            npm publish "./$package" --access public
+          done
+          npm publish ./aich-lightbake-[0-9]*.tgz --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  crates:
+    needs: [release, release-options]
+    if: needs.release-options.outputs.crates == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: rust-lang/crates-io-auth-action@v1
+        if: vars.CRATES_TRUSTED == 'true'
+        id: auth
+      - run: cargo publish --locked -p lightbake-native
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
