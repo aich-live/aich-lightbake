@@ -29,6 +29,27 @@ def samples(mesh, uv, size):
     return index, list(map(Vector, xyz[index])), list(map(Vector, normal[index]))
 
 
+def crosses_boundary(bvh, start, delta, distance):
+    direction = delta.normalized()
+    hit, side, _, _ = bvh.ray_cast(start, direction, distance)
+    if hit is None:
+        return False, False
+    # Leaving a solid through a back face identifies the buried side.
+    # Require the same boundary from the donor to exclude thin barriers.
+    if side.dot(direction) > 0:
+        reverse = bvh.ray_cast(start + delta, -direction, distance)[0]
+        return True, reverse is not None and (reverse - hit).length < 1e-5
+    return True, False
+
+
+def candidates(tree, point, donors, factors, i):
+    # Crowded corners can fill the first search with perpendicular faces.
+    count = len(donors)
+    yield from tree.find_n(point, min(count, 16))
+    if count > 16 and donors[i] == i and np.count_nonzero(factors[i]) < 5:
+        yield from tree.find_n(point, min(count, 64))[16:]
+
+
 def kernel(obj, uv, size):
     index, points, normals = samples(obj.data, uv, size)
     count = len(points)
@@ -46,21 +67,20 @@ def kernel(obj, uv, size):
     for i, point in enumerate(points):
         normal = normals[i]
         start = point + .005 * normal
-        for k, (_, j, distance) in enumerate(tree.find_n(point, min(count, 16))):
+        for k, (_, j, distance) in enumerate(candidates(tree, point, donors, factors, i)):
+            if distance > .24 or (k >= 16 and donors[i] != i):
+                break
             delta = points[j] - point
-            if distance > .24 or normals[j].dot(normal) < .999 or abs(delta.dot(normal)) > .001:
+            if normals[j].dot(normal) < .999 or abs(delta.dot(normal)) > .001:
                 continue
             if distance > 1e-6:
-                direction = delta.normalized()
-                hit, side, _, _ = bvh.ray_cast(start, direction, distance)
-                if hit is not None:
-                    # Leaving the solid through a back face identifies the buried side.
-                    # Require the same boundary from the donor to exclude thin barriers.
-                    if donors[i] == i and side.dot(direction) > 0:
-                        reverse = bvh.ray_cast(start + delta, -direction, distance)[0]
-                        if reverse is not None and (reverse - hit).length < 1e-5:
-                            donors[i] = j
+                blocked, buried = crosses_boundary(bvh, start, delta, distance)
+                if buried and donors[i] == i:
+                    donors[i] = j
+                if blocked:
                     continue
+            if k >= 16:
+                continue
             reach[i] = max(reach[i], distance)
             ids[i, k] = j
             factors[i, k] = exp(-distance ** 2 / .02)
