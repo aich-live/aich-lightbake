@@ -23,6 +23,7 @@
     "build": "tsc && tsc --noEmit --rootDir . -p examples",
     "fixture": "node lab/fixture.mjs",
     "demo": "vite examples",
+    "showcase": "node lab/fixture.mjs --showcase && node lab/run.mjs",
     "lab": "npm run fixture && node lab/run.mjs"
   },
   "dependencies": {

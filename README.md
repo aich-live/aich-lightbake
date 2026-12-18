@@ -6,6 +6,7 @@ Licensed under MIT OR Apache-2.0. See [MIT](LICENSE-MIT) and [Apache-2.0](LICENS
 ## Run the room
 
 Use Node 22.18 or later, Blender with Cycles and NumPy, and an HDR-capable basisu on PATH.
+Supported Blender range is 4.3.2 through 5.2.x. Endpoint tests use 4.3.2 and 5.2.6 LTS.
 The browser needs WebGL 2, half-float render targets, Web Crypto and worker support.
 
 ```sh
@@ -80,37 +81,91 @@ eases exposure toward middle grey using a small synchronous log-luminance readba
 
 ## Measurement
 
-The room has an east window, sofa, rug and two circuits. Six 256² passes use 16 samples per
-texel. The two [views](examples/views.json) use the first sun, sky and both circuits at full
-strength. Cycles traces 32 samples per pixel. The dynamic comparison uses uniform ambient fill,
-a directional light and unshadowed point lights. Each image is scaled to mean linear luminance
-0.18, mapped by x/(1+x), then converted to 8-bit sRGB. PSNR is 10 log10(255² / RGB MSE).
-The lab prints scores and sizes and writes `examples/out/sheet.png` with columns for Cycles,
-dynamic lighting and baked lighting.
+The fixture has an east window, sofa, rug and two lamp circuits. Both [views](examples/views.json)
+use the first sun, sky and both circuits at full strength. The dynamic comparison uses ambient fill,
+a directional light and unshadowed point lights. Each frame is scaled to mean linear luminance 0.18,
+mapped by x/(1+x) and converted to 8-bit sRGB. PSNR is 10 log10(255² / RGB MSE). SSIM uses display
+luma, non-overlapping 8×8 blocks, population moments and constants 0.01 and 0.03 relative to white.
+
+Run these commands after the setup above on a Linux CPU machine. Save the fast sheet before the
+second run replaces it. Each run writes a sheet and `results.json` under `examples/out/`. The
+bundle size counts only the manifest, scene GLB and six referenced KTX2 files.
+
+```sh
+npm run lab
+cp examples/out/sheet.png examples/out/fast.png
+npm run showcase
+node lab/crops.mjs examples/out/fast.png examples/out/sheet.png
+```
 
 ### Fixture results
 
-Cycles 4.3.2, CPU rendering, three.js r187. The six diffuse bakes including geometry preparation
-and filtering took 13.25 s. The complete fixture CLI run including reference renders and encoding
-took 63.02 s.
+All runs used seed 0, eight threads on a shared 8-CPU Linux machine, basisu 2.50 and three.js r187.
+Bake time covers geometry, packing, six diffuse passes and filtering. It excludes reference rendering,
+encoding and browser scoring. CPU contention varied between runs.
 
-| Camera | Dynamic PSNR (dB) | Baked PSNR (dB) | Gain (dB) |
-| --- | ---: | ---: | ---: |
-| 1 | 22.39 | 29.17 | 6.78 |
-| 2 | 19.40 | 30.19 | 10.78 |
+| Blender | Atlas | Samples | Bake (s) | Bundle (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| 4.3.2 | 256² | 16 | 4.85 | 219,536 |
+| 5.2.6 | 256² | 16 | 3.97 | 222,764 |
+| 5.2.6 | 256² | 256 | 50.44 | 222,966 |
+| 5.2.6 | 1024² | 256 | 937.15 | 2,457,687 |
 
-| Asset | Bytes |
-| --- | ---: |
-| Sky | 33,447 |
-| Early sun | 28,212 |
-| High sun | 29,998 |
-| Late sun | 29,100 |
-| Reading | 23,894 |
-| Pendants | 23,841 |
-| **Six KTX2 files** | **168,492** |
-| Manifest | 1,796 |
-| Scene GLB | 49,248 |
-| **Complete bundle with scene** | **219,536** |
+The [measurements](lab/results.json) below use the same 256-sample path-traced frames for all
+three 5.2.6 bakes. The contact sheet shows the showcase run. Increasing samples alone improved
+PSNR by 1.84 and 1.21 dB. Increasing resolution at 256 samples added 1.56 and 1.18 dB.
+
+| 256-sample truth | View | Dynamic dB | Baked dB | Dynamic SSIM | Baked SSIM |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 256² × 16 | 1 | 23.13 | 33.25 | 0.858 | 0.863 |
+| 256² × 16 | 2 | 19.70 | 33.31 | 0.848 | 0.889 |
+| 256² × 256 | 1 | 23.13 | 35.08 | 0.858 | 0.890 |
+| 256² × 256 | 2 | 19.70 | 34.52 | 0.848 | 0.911 |
+| 1024² × 256 | 1 | 23.13 | 36.64 | 0.858 | 0.907 |
+| 1024² × 256 | 2 | 19.70 | 35.70 | 0.848 | 0.926 |
+
+The CLI traces at least 32 reference samples, increasing to the bake sample count above 32.
+For the sample control, run the fixture CLI with `--size 256 --samples 256` and the same views.
+To rescore the fast bundle, save a copy of its output directory, replace its two `.f32` files
+with the showcase references, set `referenceSamples` to 256 in its `bake.json` and run
+`node lab/run.mjs` with that directory at `examples/out/`.
+
+For comparison with the original 32-sample reference, the 4.3.2 rerun reproduced the published
+bundle size and scores. On 5.2.6 the showcase scored 30.07 and 31.03 dB against 32-sample truth.
+
+| 32-sample truth | View | Dynamic dB | Baked dB | Dynamic SSIM | Baked SSIM |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4.3.2 fast | 1 | 22.39 | 29.17 | 0.535 | 0.559 |
+| 4.3.2 fast | 2 | 19.40 | 30.19 | 0.605 | 0.659 |
+| 5.2.6 fast | 1 | 22.39 | 29.08 | 0.535 | 0.559 |
+| 5.2.6 fast | 2 | 19.40 | 30.06 | 0.605 | 0.657 |
+| 5.2.6 showcase | 1 | 22.39 | 30.07 | 0.535 | 0.580 |
+| 5.2.6 showcase | 2 | 19.40 | 31.03 | 0.605 | 0.676 |
+
+### Wall detail
+
+![Path-traced reference, dynamic lighting and showcase bake](lab/sheet.png)
+
+![Fast and showcase crops at twice native size](lab/crops.png)
+
+With 16 paths per texel, sampling noise survives the world-space average as broad patches.
+The Gaussian has a 10 cm standard deviation and a 24 cm cutoff. Its 16 nearest candidates
+include points later rejected for orientation, plane distance or occlusion. At 256² the atlas
+covered 29,596 texels, or 9.46 texels/m estimated as √(covered texels / total surface area).
+At 1024² it covered 845,575 texels (50.56 texels/m). Median distance to the farthest accepted
+neighbor fell from 14.45 to 4.64 cm. Median effective taps (1 / sum of squared normalized weights)
+rose from 6.10 to 15.98. The showcase increases path count and density while retaining local
+shadow detail. Both adaptive sampling and image denoising are disabled.
+
+In separate 5.2.6 fast runs against 32-sample truth, bypassing the average reduced PSNR to
+27.96/29.20 dB. Disabling four-pixel dilation reduced it to 27.42/28.39 dB. Keep both stages.
+The pack requests up to three pixels of margin per chart. Thin dark lines remain at some
+wall joints. Increasing UASTC HDR 4×4 effort from default 1 to 3 gave only 29.10/30.08 dB
+and increased the bundle to 236,008 bytes, so the showcase retains default effort.
+
+Maximum absolute half-float rounding error was below 0.00049 in both runs. Each KTX2 has one
+level and the mixed half-float target uses linear sampling without mip generation. This avoids
+averaging unrelated charts at coarse levels. Zstandard level 19 controls lossless compression.
 
 ## Limits
 

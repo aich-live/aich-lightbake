@@ -27,6 +27,7 @@ function encode(tmp, out, index, size) {
   const data = readFileSync(path + ".ktx2");
   if (data.readUInt32LE(44) !== 2 || data.readUInt32LE(20) !== size || data.readUInt32LE(24) !== size)
     throw Error("Unexpected KTX2 dimensions or compression");
+  if (data.readUInt32LE(40) !== 1) throw Error("Expected one atlas level");
   const info = asset(path + ".ktx2");
   copyFileSync(path + ".ktx2", out + "/" + info.sha256 + ".ktx2");
   return info;
@@ -37,7 +38,8 @@ async function bake(input, opts, tmp) {
   const list = groups.parse(json(opts.groups));
   const size = manifest.shape.size.parse(Number(opts.size ?? 1024));
   const samples = manifest.shape.samples.parse(Number(opts.samples ?? 64));
-  const threads = Math.max(1, Math.floor(availableParallelism() / 2));
+  const cores = availableParallelism();
+  const threads = process.platform === "linux" ? cores : Math.max(1, Math.floor(cores / 2));
   const views = opts.views ? json(opts.views) : undefined;
   const save = await prepare(input, tmp);
   writeFileSync(tmp + "/job.json", JSON.stringify({ groups: list, size, samples, threads, views }));
@@ -55,6 +57,7 @@ async function bake(input, opts, tmp) {
     groups: list.map((g, i) => ({ ...g, ...encode(tmp, out, i, size) })),
   });
   writeFileSync(out + "/manifest.json", JSON.stringify(bundle, null, 2));
+  if (views) copyFileSync(tmp + "/bake.json", out + "/bake.json");
   views?.forEach((_, i) => copyFileSync(tmp + "/" + i + ".f32", out + "/" + i + ".f32"));
   console.table(bundle.groups.map(({ id, bytes }) => ({ id, bytes })));
   console.log("GLB", bundle.scene.bytes, "manifest", asset(out + "/manifest.json").bytes);

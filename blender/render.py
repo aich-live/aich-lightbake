@@ -20,7 +20,8 @@ def axes(v):
 
 def surface(color):
     material = bpy.data.materials.new("Surface")
-    material.use_nodes = True
+    if material.node_tree is None:
+        material.use_nodes = True
     nodes = material.node_tree.nodes
     shader = nodes.get("Principled BSDF")
     shader.inputs["Base Color"].default_value = color
@@ -114,7 +115,8 @@ def bake(scene, obj, size, weights, path):
     pixels = np.empty(size * size * 4, np.float32)
     image.pixels.foreach_get(pixels)
     half = pixels.reshape(-1, 4)[:, :3].clip(0, 65504).astype(np.float16)
-    half.tofile(path.with_suffix(".f16"))
+    error = np.abs(half.astype(np.float32) - pixels.reshape(-1, 4)[:, :3])
+    print("Half max absolute error", float(error.max()))
     rgb = half.astype(np.float32)
     exponent = np.frexp(rgb.max(axis=1))[1]
     rgbe = np.zeros((len(rgb), 4), np.uint8)
@@ -136,7 +138,7 @@ def reference(scene, groups, views, folder):
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "OPEN_EXR"
     scene.render.image_settings.color_depth = "32"
-    scene.cycles.samples = 32
+    scene.cycles.samples = max(32, scene.cycles.samples)
     for i, view in enumerate(views):
         scene.render.resolution_x = view["width"]
         scene.render.resolution_y = view["height"]
@@ -161,11 +163,13 @@ def main():
     scene.render.engine = "CYCLES"
     scene.render.threads_mode = "FIXED"
     scene.render.threads = job["threads"]
+    scene.cycles.seed = 0
     scene.cycles.samples = job["samples"]
     scene.cycles.use_adaptive_sampling = False
     scene.cycles.use_denoising = False
     scene.world = bpy.data.worlds.new("Environment")
-    scene.world.use_nodes = True
+    if scene.world.node_tree is None:
+        scene.world.use_nodes = True
     start = time.monotonic()
     obj = geometry(parts, scene)
     uv = atlas(obj.data, parts, folder, size)
@@ -173,7 +177,12 @@ def main():
     for index, group in enumerate(job["groups"]):
         illuminate(scene, [group])
         bake(scene, obj, size, weights, folder / f"{index}.hdr")
-    print("Bake seconds", round(time.monotonic() - start, 2), flush=True)
+    report = dict(blender=bpy.app.version_string, size=size, samples=scene.cycles.samples,
+                  referenceSamples=max(32, scene.cycles.samples),
+                  seed=scene.cycles.seed, threads=scene.render.threads,
+                  bakeSeconds=round(time.monotonic() - start, 2))
+    (folder / "bake.json").write_text(json.dumps(report))
+    print(json.dumps(report), flush=True)
     if job.get("views"):
         reference(scene, job["groups"], job["views"], folder)
 

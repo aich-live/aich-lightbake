@@ -46,7 +46,47 @@ export async function compare(
       ctx.putImageData(image, j * w, i * h + 24);
       return image.data;
     });
-    scores.push({ view: i + 1, dynamic: psnr(a, b), baked: psnr(a, c) });
+    scores.push({
+      view: i + 1,
+      dynamic: psnr(a, b),
+      baked: psnr(a, c),
+      dynamicSSIM: ssim(a, b, w),
+      bakedSSIM: ssim(a, c, w),
+    });
   }
   return { png: sheet.toDataURL(), scores };
+}
+
+// Non-overlapping 8x8 display luma blocks with population moments.
+export function ssim(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number) {
+  const luma = (p: Uint8ClampedArray, i: number) =>
+    0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2];
+  const height = a.length / (4 * width);
+  const c1 = 2.55 ** 2;
+  const c2 = 7.65 ** 2;
+  let total = 0;
+  let blocks = 0;
+  for (let y = 0; y < height; y += 8) {
+    for (let x = 0; x < width; x += 8) {
+      let sx = 0, sy = 0, square = 0, product = 0, n = 0;
+      for (let j = y; j < Math.min(y + 8, height); j++) {
+        for (let k = x; k < Math.min(x + 8, width); k++) {
+          const i = 4 * (j * width + k);
+          const u = luma(a, i);
+          const v = luma(b, i);
+          sx += u;
+          sy += v;
+          square += u * u + v * v;
+          product += u * v;
+          n++;
+        }
+      }
+      const means = (sx * sx + sy * sy) / (n * n);
+      const cross = (2 * sx * sy) / (n * n);
+      total += ((cross + c1) * (2 * product / n - cross + c2)) /
+        ((means + c1) * (square / n - means + c2));
+      blocks++;
+    }
+  }
+  return total / blocks;
 }

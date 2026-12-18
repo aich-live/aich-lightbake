@@ -1,0 +1,106 @@
+{
+  "baseline": {
+    "blender": "4.3.2",
+    "size": 256,
+    "samples": 16,
+    "referenceSamples": 32,
+    "seed": 0,
+    "threads": 8,
+    "bakeSeconds": 4.85,
+    "bytes": 219536,
+    "scores": [
+      {
+        "view": 1,
+        "dynamic": 22.39143389010026,
+        "baked": 29.166515119303853,
+        "dynamicSSIM": 0.535131561727931,
+        "bakedSSIM": 0.5586297139596738
+      },
+      {
+        "view": 2,
+        "dynamic": 19.4011637584579,
+        "baked": 30.185502097622358,
+        "dynamicSSIM": 0.6054820704448701,
+        "bakedSSIM": 0.6587429006400166
+      }
+    ]
+  },
+  "fast": {
+    "blender": "5.2.6 LTS",
+    "size": 256,
+    "samples": 16,
+    "referenceSamples": 256,
+    "seed": 0,
+    "threads": 8,
+    "bakeSeconds": 3.97,
+    "bytes": 222764,
+    "scores": [
+      {
+        "view": 1,
+        "dynamic": 23.133997106192492,
+        "baked": 33.24619872676904,
+        "dynamicSSIM": 0.8576926471217963,
+        "bakedSSIM": 0.8629192982404296
+      },
+      {
+        "view": 2,
+        "dynamic": 19.696725629822282,
+        "baked": 33.30547267684852,
+        "dynamicSSIM": 0.847867483550939,
+        "bakedSSIM": 0.8894075859097298
+      }
+    ]
+  },
+  "sampleControl": {
+    "blender": "5.2.6 LTS",
+    "size": 256,
+    "samples": 256,
+    "referenceSamples": 256,
+    "seed": 0,
+    "threads": 8,
+    "bakeSeconds": 50.44,
+    "bytes": 222966,
+    "scores": [
+      {
+        "view": 1,
+        "dynamic": 23.133997106192492,
+        "baked": 35.0836773404958,
+        "dynamicSSIM": 0.8576926471217963,
+        "bakedSSIM": 0.8902739444106811
+      },
+      {
+        "view": 2,
+        "dynamic": 19.696725629822282,
+        "baked": 34.51877762351967,
+        "dynamicSSIM": 0.847867483550939,
+        "bakedSSIM": 0.9113444365227267
+      }
+    ]
+  },
+  "showcase": {
+    "blender": "5.2.6 LTS",
+    "size": 1024,
+    "samples": 256,
+    "seed": 0,
+    "threads": 8,
+    "bakeSeconds": 937.15,
+    "referenceSamples": 256,
+    "bytes": 2457687,
+    "scores": [
+      {
+        "view": 1,
+        "dynamic": 23.133997106192492,
+        "baked": 36.642745314858416,
+        "dynamicSSIM": 0.8576926471217963,
+        "bakedSSIM": 0.9068251664651137
+      },
+      {
+        "view": 2,
+        "dynamic": 19.696725629822282,
+        "baked": 35.70306196792235,
+        "dynamicSSIM": 0.847867483550939,
+        "bakedSSIM": 0.9261931750691499
+      }
+    ]
+  }
+}

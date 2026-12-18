@@ -41,6 +41,7 @@ def kernel(obj, uv, size):
     bvh = BVHTree.FromObject(obj, bpy_graph())
     ids = np.zeros((count, 16), np.int32)
     factors = np.zeros_like(ids, dtype=np.float32)
+    reach = np.zeros(count)
     for i, point in enumerate(points):
         normal = normals[i]
         start = point + .005 * normal
@@ -50,9 +51,13 @@ def kernel(obj, uv, size):
                 continue
             if distance > 1e-6 and bvh.ray_cast(start, delta.normalized(), distance)[0] is not None:
                 continue
+            reach[i] = max(reach[i], distance)
             ids[i, k] = j
             factors[i, k] = exp(-distance ** 2 / .02)
     factors /= factors.sum(axis=1, keepdims=True)
+    area = sum(face.area for face in obj.data.polygons)
+    print("Covered texels, RMS texels/m, median reach (m), median effective taps",
+          count, np.sqrt(count / area), np.median(reach), np.median(1 / (factors ** 2).sum(1)))
     return index, ids, factors
 
 

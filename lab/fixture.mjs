@@ -42,6 +42,7 @@ for (const x of [-1, 1]) {
   box("Arm", [x * 1.29, 0.59, -1.72], [0.22, 0.4, 0.74], teal);
 }
 box("Rug", [0, 0.012, -0.2], [3.8, 0.024, 2], [0.66, 0.48, 0.29]);
+const showcase = process.argv.includes("--showcase");
 const dir = "examples/out";
 mkdirSync(dir, { recursive: true });
 cpSync("node_modules/three/examples/jsm/libs/basis", dir + "/basis", { recursive: true });
@@ -58,9 +59,9 @@ execFileSync(
     "--groups",
     "examples/groups.json",
     "--size",
-    "256",
+    showcase ? "1024" : "256",
     "--samples",
-    "16",
+    showcase ? "256" : "16",
     "--views",
     "examples/views.json",
   ],
