@@ -91,26 +91,26 @@ dynamic lighting and baked lighting.
 ### Fixture results
 
 Cycles 4.3.2, CPU rendering, three.js r187. The six diffuse bakes including geometry preparation
-and filtering took 22.78 s. The complete fixture CLI run including reference renders and encoding
-took 71.19 s.
+and filtering took 13.25 s. The complete fixture CLI run including reference renders and encoding
+took 63.02 s.
 
 | Camera | Dynamic PSNR (dB) | Baked PSNR (dB) | Gain (dB) |
 | --- | ---: | ---: | ---: |
-| 1 | 22.39 | 28.49 | 6.10 |
-| 2 | 19.40 | 29.43 | 10.03 |
+| 1 | 22.39 | 29.17 | 6.78 |
+| 2 | 19.40 | 30.19 | 10.78 |
 
 | Asset | Bytes |
 | --- | ---: |
-| Sky | 32,927 |
-| Early sun | 30,678 |
-| High sun | 33,429 |
-| Late sun | 31,214 |
-| Reading | 28,315 |
-| Pendants | 28,228 |
-| **Six KTX2 files** | **184,791** |
+| Sky | 33,447 |
+| Early sun | 28,212 |
+| High sun | 29,998 |
+| Late sun | 29,100 |
+| Reading | 23,894 |
+| Pendants | 23,841 |
+| **Six KTX2 files** | **168,492** |
 | Manifest | 1,796 |
 | Scene GLB | 49,248 |
-| **Complete bundle with scene** | **235,835** |
+| **Complete bundle with scene** | **219,536** |
 
 ## Limits
 
