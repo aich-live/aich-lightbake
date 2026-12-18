@@ -41,6 +41,7 @@ def kernel(obj, uv, size):
     bvh = BVHTree.FromObject(obj, bpy_graph())
     ids = np.zeros((count, 16), np.int32)
     factors = np.zeros_like(ids, dtype=np.float32)
+    donors = np.arange(count)
     reach = np.zeros(count)
     for i, point in enumerate(points):
         normal = normals[i]
@@ -49,8 +50,17 @@ def kernel(obj, uv, size):
             delta = points[j] - point
             if distance > .24 or normals[j].dot(normal) < .999 or abs(delta.dot(normal)) > .001:
                 continue
-            if distance > 1e-6 and bvh.ray_cast(start, delta.normalized(), distance)[0] is not None:
-                continue
+            if distance > 1e-6:
+                direction = delta.normalized()
+                hit, side, _, _ = bvh.ray_cast(start, direction, distance)
+                if hit is not None:
+                    # Leaving the solid through a back face identifies the buried side.
+                    # Require the same boundary from the donor to exclude thin barriers.
+                    if donors[i] == i and side.dot(direction) > 0:
+                        reverse = bvh.ray_cast(start + delta, -direction, distance)[0]
+                        if reverse is not None and (reverse - hit).length < 1e-5:
+                            donors[i] = j
+                    continue
             reach[i] = max(reach[i], distance)
             ids[i, k] = j
             factors[i, k] = exp(-distance ** 2 / .02)
@@ -58,7 +68,9 @@ def kernel(obj, uv, size):
     area = sum(face.area for face in obj.data.polygons)
     print("Covered texels, RMS texels/m, median reach (m), median effective taps",
           count, np.sqrt(count / area), np.median(reach), np.median(1 / (factors ** 2).sum(1)))
-    return index, ids, factors
+    buried = np.flatnonzero(donors != np.arange(count))
+    print("Extended boundary samples", len(buried))
+    return index, ids, factors, buried, donors[buried]
 
 
 def bpy_graph():
@@ -66,7 +78,7 @@ def bpy_graph():
     return bpy.context.evaluated_depsgraph_get()
 
 
-def filter_image(image, size, index, ids, factors):
+def filter_image(image, size, index, ids, factors, buried, donors):
     rgba = np.empty(size * size * 4, np.float32)
     image.pixels.foreach_get(rgba)
     pixels = rgba.reshape(size, size, 4)
@@ -74,6 +86,7 @@ def filter_image(image, size, index, ids, factors):
     total = np.zeros_like(values)
     for neighbors, weights in zip(ids.T, factors.T):
         total += values[neighbors] * weights[:, None]
+    total[buried] = total[donors]
     pixels[index] = total
     mask = np.zeros((size, size), bool)
     mask[index] = True
