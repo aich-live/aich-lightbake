@@ -40,10 +40,10 @@ grep 'lightbake-native-darwin-arm64$' SHA256SUMS
 ### Build from source
 
 To supply a missing platform binary, install the matching crate and set the override
-to its executable. Use the installed npm package version in place of `0.1.0` for other releases.
+to its executable. Use the installed npm package version in place of `0.1.1` for other releases.
 
 ```sh
-cargo install lightbake-native --version '=0.1.0' --locked
+cargo install lightbake-native --version '=0.1.1' --locked
 export LIGHTBAKE_BINARY="$(command -v lightbake-native)"
 ```
 

@@ -142,11 +142,26 @@ jobs:
           registry-url: https://registry.npmjs.org
       # Trusted publishing (OIDC) stages each version; a maintainer approves it with 2FA on npmjs.com.
       - run: npm install -g npm@11.19.1
-      - run: |
-          for package in aich-lightbake-{darwin,linux,win32}-*.tgz; do
-            npm stage publish "./$package" --access public
+      - name: Stage packages, platform packages first
+        run: |
+          stage() {
+            local attempt
+            for attempt in 1 2 3 4; do
+              npm stage publish "$1" --access public && return 0
+              echo "::warning::staging $1 failed (attempt $attempt)"
+              sleep $((attempt * 30))
+            done
+            return 1
+          }
+          failed=()
+          for package in aich-lightbake-{darwin,linux,win32}-*.tgz aich-lightbake-[0-9]*.tgz; do
+            stage "./$package" || failed+=("$package")
+            sleep 10
           done
-          npm stage publish ./aich-lightbake-[0-9]*.tgz --access public
+          if ((${#failed[@]})); then
+            echo "::error::not staged: ${failed[*]}"
+            exit 1
+          fi
 
   crates:
     needs: [release, release-options]
