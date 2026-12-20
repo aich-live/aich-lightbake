@@ -74,10 +74,12 @@ fn render(
         .build()?;
     let values = pool.install(|| {
         let mut raw = vec![Vec3::ZERO; points.len() * count];
+        let mut variance = vec![0.; raw.len()];
         raw.par_chunks_mut(count)
+            .zip(variance.par_chunks_mut(count))
             .zip(&points)
-            .for_each(|(out, p)| world.trace_depth(*p, job.samples, out, bounces));
-        filter::smooth(&world, &points, &raw)
+            .for_each(|((out, var), p)| world.trace_depth(*p, job.samples, out, var, bounces));
+        filter::smooth(&world, &points, &raw, &variance)
     });
     output(dir, size, count, &points, &values)
 }
