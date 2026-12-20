@@ -86,6 +86,7 @@ jobs:
           tar -xzf packages/aich-lightbake-linux-x64-glibc-*.tgz package/basisu
           export LIGHTBAKE_BINARY="$PWD/target/release/lightbake-native"
           export LIGHTBAKE_BASISU="$PWD/package/basisu"
+          npm run site:room
           npm run site:build
       - name: Keep one tested copy of the portable package
         if: startsWith(github.ref, 'refs/tags/v')

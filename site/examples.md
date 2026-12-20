@@ -1,4 +1,5 @@
 <script setup>
+import { data as hasRoom } from './room.data'
 import SunMix from './SunMix.vue'
 </script>
 
@@ -6,10 +7,16 @@ import SunMix from './SunMix.vue'
 
 ## Afternoon study
 
-Move the sun across the window. Turn the sky and sun down to zero to isolate the two lamp circuits.
-The room needs WebGL 2 and a secure context. [Open the room separately](/room/index.html).
+The study has an east window, a reading lamp and two pendants. Compare the reference render,
+dynamic lights and baked lightmaps for the same camera views.
 
-<iframe src="/room/index.html" title="Interactive study lighting" width="100%" height="780" />
+![Reference, dynamic lighting and baked study](../lab/sheet.png)
+
+<div v-if="hasRoom">
+  <p>Move the sun across the window. Turn the sky and sun down to isolate the lamp circuits.
+  The room needs WebGL 2 and a secure context.</p>
+  <iframe src="/room/index.html" title="Interactive study lighting" width="100%" height="780" />
+</div>
 
 ## Sun interpolation
 

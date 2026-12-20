@@ -25,8 +25,9 @@
   ],
   "scripts": {
     "pretest": "npm run build",
-    "site:dev": "npm run build && node scripts/room.mjs && vitepress dev site",
-    "site:build": "npm run build && node scripts/room.mjs && vitepress build site",
+    "site:room": "npm run build && node scripts/room.mjs",
+    "site:dev": "npm run build && vitepress dev site",
+    "site:build": "npm run build && vitepress build site",
     "test": "node --import tsx --test test/*.mjs",
     "build": "tsc && tsc --noEmit --rootDir . -p examples",
     "fixture": "node lab/fixture.mjs",

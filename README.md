@@ -14,7 +14,7 @@ Bake diffuse lighting for static glTF scenes and mix sun, sky and lamps in three
 - Traces shared diffuse paths with cosine sampling and next-event estimation ([PBRT], 4th ed., 2023,
   chapters 8, 12 and 13). Each group stores its lighting without the receiver colour.
 - Writes a GLB, a manifest and one Zstandard-compressed UASTC HDR 4×4 KTX2 atlas per group.
-- Verifies the assets and mixes them on the GPU. Try the [interactive room](https://lightbake.aich.live/examples).
+- Verifies the assets and mixes them on the GPU. Try the [lighting examples](https://lightbake.aich.live/examples).
 
 ## Install
 
@@ -246,9 +246,10 @@ Set `LIGHTBAKE_BINARY` to the resulting lightbake-native executable for source C
 Local platform links lack binaries. Set `LIGHTBAKE_BASISU` to an HDR and Zstandard capable basisu
 or put it on PATH.
 
-Run `npm run site:dev` or `npm run site:build` for the docs and interactive room. On Linux the scripts
-can build both tools from source with Rust, Bash, curl, CMake and a C++ toolchain.
-Set both overrides to reuse existing builds. The site skips offline scoring.
+Run `npm run site:dev` or `npm run site:build` for the docs, room images and live sun calculator.
+These require only Node and the installed dependencies. To embed the interactive WebGL room,
+set both binary overrides above and run `npm run site:room` before starting or building the site.
+This generates static assets in `site/public/room` without Blender. Regenerate them after viewer changes.
 
 For [measurements], install Blender 4.3.2–5.2.x with Cycles and NumPy, then run
 `npx playwright install chromium --only-shell` and `npm run lab`. Run `npm run demo` to explore the result.
