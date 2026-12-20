@@ -1,9 +1,11 @@
 // Read a self-contained scene in traversal order.
 // Keep material and atlas coordinates separate across chart splits.
-use crate::Result;
+use crate::{fixed, instances, Result};
 use glam::{Mat4, Vec2, Vec3};
 use gltf::{image::Source, mesh::Mode, Node};
 use image::RgbImage;
+use serde_json::Value;
+use std::collections::HashSet;
 
 pub struct Triangle {
     pub p: [Vec3; 3],
@@ -19,9 +21,33 @@ pub struct Scene {
     pub pack: bool,
 }
 
-pub fn read(bytes: &[u8]) -> Result<Scene> {
-    let file = gltf::Gltf::from_slice(bytes)?;
-    let data = file.blob.as_deref().ok_or("Expected embedded buffer")?;
+struct Loader<'a> {
+    file: &'a gltf::Document,
+    json: Value,
+    data: &'a [u8],
+    fixed: bool,
+    seen: HashSet<(usize, usize)>,
+    owners: Vec<(usize, usize)>,
+    blockers: Vec<Triangle>,
+}
+
+pub fn load(bytes: &[u8], fixed: bool) -> Result<(Scene, usize)> {
+    let glb = gltf::binary::Glb::from_slice(bytes)?;
+    let data = glb.bin.as_deref().ok_or("Expected embedded buffer")?;
+    let mut model: gltf::json::Root = serde_json::from_slice(&glb.json)?;
+    model
+        .extensions_required
+        .retain(|name| name != instances::EXT);
+    let file = gltf::Document::from_json(model)?;
+    let mut loader = Loader {
+        file: &file,
+        json: serde_json::from_slice(&glb.json)?,
+        data,
+        fixed,
+        seen: HashSet::new(),
+        owners: vec![],
+        blockers: vec![],
+    };
     let mut scene = Scene {
         faces: vec![],
         images: vec![],
@@ -43,26 +69,88 @@ pub fn read(bytes: &[u8]) -> Result<Scene> {
         .or_else(|| file.scenes().next())
         .ok_or("Missing scene")?;
     for node in root.nodes() {
-        scene.visit(node, Mat4::IDENTITY, data)?;
+        loader.visit(&mut scene, node, Mat4::IDENTITY)?;
     }
-    Ok(scene)
+    if fixed {
+        fixed::validate(&scene.faces, &loader.owners)?;
+    }
+    let receivers = scene.faces.len();
+    scene.faces.extend(loader.blockers);
+    Ok((scene, receivers))
 }
 
-impl Scene {
-    fn visit(&mut self, node: Node, parent: Mat4, data: &[u8]) -> Result<()> {
+fn role(json: &Value, raw: &Value, key: (usize, usize)) -> Result<Option<bool>> {
+    let src = &json["meshes"][key.0]["primitives"][key.1];
+    let role = src["extras"]
+        .get("lightbakeRole")
+        .or_else(|| raw["extras"].get("lightbakeRole"));
+    let receiver = match role.map(Value::as_str) {
+        None | Some(Some("receiver")) => true,
+        Some(Some("pass-through")) => return Ok(None),
+        Some(Some("blocker")) => false,
+        _ => return Err("Invalid lightbakeRole".into()),
+    };
+    Ok(Some(receiver))
+}
+
+impl Loader<'_> {
+    fn visit(&mut self, scene: &mut Scene, node: Node, parent: Mat4) -> Result<()> {
         let world = parent * Mat4::from_cols_array_2d(&node.transform().matrix());
+        let raw = &self.json["nodes"][node.index()];
+        let copies = instances::transforms(self.file, raw, self.data)?;
         if let Some(mesh) = node.mesh() {
             for prim in mesh.primitives() {
-                self.append(prim, world, data)?;
+                let key = (mesh.index(), prim.index());
+                let Some(receiver) = role(&self.json, raw, key)? else {
+                    continue;
+                };
+                let owner = (node.index(), key.1);
+                if receiver && (copies.len() > 1 || !self.seen.insert(key)) {
+                    return Err(format!(
+                        "node {} primitive {} needs unique TEXCOORD_1 per placement",
+                        owner.0, owner.1
+                    )
+                    .into());
+                }
+                let start = scene.faces.len();
+                if copies.is_empty() {
+                    scene.append(prim, world, self.data, receiver)?;
+                } else {
+                    for m in &copies {
+                        scene.append(prim.clone(), world * *m, self.data, receiver)?;
+                    }
+                }
+                if !receiver {
+                    self.blockers.extend(scene.faces.drain(start..));
+                } else if self.fixed {
+                    if scene.pack {
+                        return Err(format!(
+                            "Missing TEXCOORD_1 at node {} primitive {}",
+                            owner.0, owner.1
+                        )
+                        .into());
+                    }
+                    self.owners.resize(scene.faces.len(), owner);
+                }
             }
+        } else if !copies.is_empty() {
+            return Err("Instancing requires a mesh".into());
         }
         for child in node.children() {
-            self.visit(child, world, data)?;
+            self.visit(scene, child, world)?;
         }
         Ok(())
     }
+}
 
-    fn append(&mut self, prim: gltf::Primitive, world: Mat4, data: &[u8]) -> Result<()> {
+impl Scene {
+    fn append(
+        &mut self,
+        prim: gltf::Primitive,
+        world: Mat4,
+        data: &[u8],
+        receiver: bool,
+    ) -> Result<()> {
         let material = prim.material().pbr_metallic_roughness();
         let color = Vec3::from_array(material.base_color_factor()[..3].try_into()?);
         let texture = material.base_color_texture();
@@ -78,21 +166,12 @@ impl Scene {
                 .map(|it| it.into_f32().map(Vec2::from).collect::<Vec<_>>())
         };
         let uv = coords(1);
-        self.pack |= uv.is_none();
+        self.pack |= receiver && uv.is_none();
         let tex = texture
             .as_ref()
             .map(|t| coords(t.tex_coord()).ok_or("Missing texture coordinates"))
             .transpose()?;
-        let ids: Vec<_> = reader
-            .read_indices()
-            .map(|a| a.into_u32().map(|i| i as usize).collect())
-            .unwrap_or_else(|| (0..verts.len()).collect());
-        if !matches!(
-            prim.mode(),
-            Mode::Triangles | Mode::TriangleFan | Mode::TriangleStrip
-        ) {
-            return Err("Expected triangles".into());
-        }
+        let ids = triangle_indices(&prim, data, verts.len(), [&uv, &tex])?;
         let sign = world.determinant().signum();
         for i in 2..ids.len() {
             let Some(corners) = indices(prim.mode(), &ids, i) else {
@@ -147,4 +226,30 @@ fn indices(mode: Mode, ids: &[usize], i: usize) -> Option<[usize; 3]> {
         }
         .map(|k| ids[k]),
     )
+}
+
+fn triangle_indices(
+    prim: &gltf::Primitive,
+    data: &[u8],
+    count: usize,
+    coords: [&Option<Vec<Vec2>>; 2],
+) -> Result<Vec<usize>> {
+    if coords.into_iter().flatten().any(|v| v.len() != count) {
+        return Err("Invalid texture coordinate count".into());
+    }
+    if !matches!(
+        prim.mode(),
+        Mode::Triangles | Mode::TriangleFan | Mode::TriangleStrip
+    ) {
+        return Err("Expected triangles".into());
+    }
+    let ids: Vec<_> = prim
+        .reader(|_| Some(data))
+        .read_indices()
+        .map(|a| a.into_u32().map(|i| i as usize).collect())
+        .unwrap_or_else(|| (0..count).collect());
+    if ids.iter().any(|&i| i >= count) {
+        return Err("Invalid vertex index".into());
+    }
+    Ok(ids)
 }

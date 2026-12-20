@@ -4,6 +4,8 @@
 mod atlas;
 mod bvh;
 mod filter;
+mod fixed;
+mod instances;
 mod scene;
 mod trace;
 
@@ -22,25 +24,37 @@ struct Job {
     size: usize,
     samples: usize,
     threads: usize,
+    #[serde(default, rename = "fixedAtlas")]
+    fixed: bool,
+    #[serde(rename = "maxBounces")]
+    bounces: Option<u8>,
 }
 
 /// Read a prepared `input.glb` and `job.json` and write one HDR atlas per group.
 /// Generated texture coordinates, when requested, are returned in `uv.bin`.
 pub fn bake(dir: &Path) -> Result<()> {
     let job: Job = serde_json::from_slice(&fs::read(dir.join("job.json"))?)?;
-    let mut scene = scene::read(&fs::read(dir.join("input.glb"))?)?;
+    let (mut scene, receivers) = scene::load(&fs::read(dir.join("input.glb"))?, job.fixed)?;
+    let bounces = job.bounces.unwrap_or(4);
+    render(dir, &job, &mut scene, receivers, bounces)
+}
+
+fn render(
+    dir: &Path,
+    job: &Job,
+    scene: &mut scene::Scene,
+    receivers: usize,
+    bounces: u8,
+) -> Result<()> {
+    let faces = &mut scene.faces[..receivers];
     let size = job.size;
-    if scene.faces.is_empty()
-        || job.groups.is_empty()
-        || job.samples == 0
-        || !(4..=16384).contains(&size)
+    if faces.is_empty() || job.groups.is_empty() || job.samples == 0 || !(4..=16384).contains(&size)
     {
         return Err("Invalid job".into());
     }
     if scene.pack {
-        atlas::pack(&mut scene.faces, size)?;
-        let uv: Vec<_> = scene
-            .faces
+        atlas::pack(faces, size)?;
+        let uv: Vec<_> = faces
             .iter()
             .flat_map(|t| t.uv)
             .flat_map(|p| p.to_array())
@@ -48,10 +62,10 @@ pub fn bake(dir: &Path) -> Result<()> {
             .collect();
         fs::write(dir.join("uv.bin"), uv)?;
     }
-    let points = atlas::raster(&scene.faces, size)?;
+    let points = atlas::raster(faces, size)?;
     let world = World {
         tree: bvh::Tree::new(&scene.faces),
-        scene: &scene,
+        scene,
         groups: &job.groups,
     };
     let count = job.groups.len();
@@ -62,7 +76,7 @@ pub fn bake(dir: &Path) -> Result<()> {
         let mut raw = vec![Vec3::ZERO; points.len() * count];
         raw.par_chunks_mut(count)
             .zip(&points)
-            .for_each(|(out, p)| world.trace(*p, job.samples, out));
+            .for_each(|(out, p)| world.trace_depth(*p, job.samples, out, bounces));
         filter::smooth(&world, &points, &raw)
     });
     output(dir, size, count, &points, &values)

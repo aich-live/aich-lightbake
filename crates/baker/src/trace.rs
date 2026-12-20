@@ -8,7 +8,10 @@ use std::f32::consts::{PI, TAU};
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Group {
-    Sky,
+    Sky {
+        #[serde(default)]
+        profile: Profile,
+    },
     Sun {
         direction: Vec3,
     },
@@ -18,6 +21,41 @@ pub enum Group {
         color: Option<Vec3>,
     },
 }
+
+#[derive(Default)]
+pub struct Profile(Vec<[f32; 2]>);
+
+impl<'de> Deserialize<'de> for Profile {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let rows = Vec::<[f32; 2]>::deserialize(d)?;
+        if rows.is_empty()
+            || rows
+                .iter()
+                .any(|&[y, l]| !(-1.0..=1.0).contains(&y) || !l.is_finite() || l < 0.)
+            || rows.windows(2).any(|w| w[0][0] >= w[1][0])
+        {
+            return Err(serde::de::Error::custom(
+                "Expected increasing [direction y, radiance] sky samples",
+            ));
+        }
+        Ok(Self(rows))
+    }
+}
+
+impl Profile {
+    fn sample(&self, y: f32) -> f32 {
+        let i = self.0.partition_point(|row| row[0] < y);
+        if i == 0 {
+            return self.0.first().map_or(1., |row| row[1]);
+        }
+        let [a, l] = self.0[i - 1];
+        let Some(&[b, h]) = self.0.get(i) else {
+            return l;
+        };
+        l + (h - l) * ((y - a) / (b - a))
+    }
+}
+
 struct Stream(u64);
 impl Stream {
     fn next(&mut self) -> f32 {
@@ -84,7 +122,7 @@ impl World<'_> {
         };
         for (g, value) in self.groups.iter().zip(out) {
             match g {
-                Group::Sky => (),
+                Group::Sky { .. } => (),
                 Group::Sun { direction } => {
                     *value += w * visible(direction.normalize(), f32::INFINITY)
                 }
@@ -106,7 +144,7 @@ impl World<'_> {
             }
         }
     }
-    pub fn trace(&self, p: Point, samples: usize, out: &mut [Vec3]) {
+    pub fn trace_depth(&self, p: Point, samples: usize, out: &mut [Vec3], bounces: u8) {
         let mut rng = Stream(p.index as u64);
         let eps = (p.step * 0.001).clamp(1e-5, 0.001);
         let start = p.p + p.n * eps;
@@ -116,7 +154,7 @@ impl World<'_> {
             let mut o = start;
             let mut n = p.n;
             let mut w = Vec3::ONE;
-            for depth in 0..5 {
+            for depth in 0..=bounces {
                 let r = if depth == 0 && i < width * width {
                     rng.cosine(n, i, width)
                 } else {
@@ -124,13 +162,13 @@ impl World<'_> {
                 };
                 let Some(hit) = self.tree.hit(&self.scene.faces, o, r, f32::INFINITY, false) else {
                     for (g, v) in self.groups.iter().zip(out.iter_mut()) {
-                        if matches!(g, Group::Sky) {
-                            *v += w;
+                        if let Group::Sky { profile } = g {
+                            *v += w * profile.sample(r.y);
                         }
                     }
                     break;
                 };
-                if depth == 4 {
+                if depth == bounces {
                     break;
                 }
                 n = self.scene.faces[hit.id].n;
