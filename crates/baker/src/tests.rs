@@ -27,6 +27,7 @@ fn point(x: f32, index: usize) -> Point {
         n: Vec3::Z,
         step: 0.01,
         index,
+        owner: None,
     }
 }
 
@@ -51,7 +52,7 @@ fn white_receiver_units() {
         groups: &groups,
     };
     let mut values = [Vec3::ZERO; 2];
-    world.trace_depth(point(0., 0), 16, &mut values, 4);
+    world.trace_depth(point(0., 0), 16, &mut values, &mut [0.; 2], 4);
     assert!((values[0].x - 24. / (4. * PI * PI)).abs() < 0.0001);
     assert!((values[1].x - 1. / PI).abs() < 1e-6);
 }
@@ -71,10 +72,9 @@ fn extend_buried_side_only() {
         }],
     };
     let points = [point(-0.02, 0), point(0.02, 1)];
-    assert_eq!(
-        filter::smooth(&world, &points, &[Vec3::ZERO, Vec3::ONE]),
-        [Vec3::ONE; 2]
-    );
+    let raw = [Vec3::ZERO, Vec3::ONE];
+    let result = filter::smooth(&world, &points, &raw, &[f32::INFINITY; 2]);
+    assert_eq!(result, [Vec3::ONE; 2]);
 }
 
 #[test]
@@ -93,7 +93,10 @@ fn no_transfer_across_two_sides() {
     };
     let points = [point(-0.02, 0), point(0.02, 1)];
     let raw = [Vec3::ZERO, Vec3::ONE];
-    assert_eq!(filter::smooth(&world, &points, &raw), raw);
+    assert_eq!(
+        filter::smooth(&world, &points, &raw, &[f32::INFINITY; 2]),
+        raw
+    );
 }
 
 #[test]
@@ -218,6 +221,7 @@ fn corner_preserves_perpendicular_transport() {
                 p: Vec3::new(x, y, 0.),
                 n: Vec3::Z,
                 step: 0.1,
+                owner: None,
                 index: base,
             });
             raw.push(if col == 0 { Vec3::ZERO } else { Vec3::ONE });
@@ -225,14 +229,71 @@ fn corner_preserves_perpendicular_transport() {
                 p: Vec3::new(0., y, x + 0.1),
                 n: Vec3::X,
                 step: 0.1,
+                owner: None,
                 index: base + 12,
             });
             raw.push(Vec3::splat(0.2));
         }
     }
-    let result = filter::smooth(&world, &points, &raw);
+    let result = filter::smooth(&world, &points, &raw, &vec![f32::INFINITY; raw.len()]);
     let grid = filter::dilate(24, &points);
     let pixel = |x: usize| result[grid[5 * 24 + x]].x;
     assert!(((pixel(2) + pixel(3)) * 0.5 - 1.).abs() < 1e-5);
     assert!((pixel(14) - 0.2).abs() < 1e-5);
+}
+
+#[test]
+fn half_screen_integrates_receiver_area() {
+    // The first texel spans [0,1]². A close screen covers x <= 0.5.
+    let mut floor = wall(0.);
+    floor.p = [Vec3::ZERO, Vec3::X * 4., Vec3::Y * 4.];
+    floor.n = Vec3::Z;
+    let mut screen = wall(0.);
+    screen.p = [
+        Vec3::new(0.5, -10., 0.003),
+        Vec3::new(0.5, 10., 0.003),
+        Vec3::new(-10., 0., 0.003),
+    ];
+    screen.n = Vec3::Z;
+    let scene = Scene {
+        faces: vec![floor, screen],
+        images: vec![],
+        pack: false,
+    };
+    let world = World {
+        tree: bvh::Tree::new(&scene.faces),
+        scene: &scene,
+        groups: &[Group::Sky {
+            profile: Default::default(),
+        }],
+    };
+    let points = atlas::raster(&scene.faces[..1], 4).unwrap();
+    let irradiance = |i: usize| {
+        let mut value = [Vec3::ZERO];
+        world.trace_depth(points[i], 4096, &mut value, &mut [0.], 0);
+        value[0].x
+    };
+    let open = irradiance(1);
+    assert!(open > 0.99);
+    let ratio = irradiance(0) / open;
+    assert!((ratio - 0.5).abs() < 0.035, "{ratio}");
+}
+
+#[test]
+fn resolved_sky_step_survives_smoothing() {
+    let scene = Scene {
+        faces: vec![wall(-2.)],
+        images: vec![],
+        pack: false,
+    };
+    let world = World {
+        tree: bvh::Tree::new(&scene.faces),
+        scene: &scene,
+        groups: &[Group::Sky {
+            profile: Default::default(),
+        }],
+    };
+    let points = [point(0., 0), point(0.01, 1)];
+    let raw = [Vec3::ZERO, Vec3::ONE];
+    assert_eq!(filter::smooth(&world, &points, &raw, &[0.; 2]), raw);
 }

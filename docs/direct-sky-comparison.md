@@ -238,3 +238,45 @@ The trials did not establish a baker correction that reaches the target. Product
 fixture digests, references, pass assignments and acceptance remain unchanged. The next
 discriminating checks would be a comparison of per-ray visibility at identical origins and a variance
 estimate from independent sample batches, if those intermediate reference data exist.
+
+## Third measurement — direct sky over the receiver footprint
+
+The 2026-12-20 decision supersedes the historical 2% criterion above. Each group passes
+when its median relative error against seed 0 is at most the median for seed 1 against
+seed 0. Both comparisons use the original last-triangle owner map, the same covered
+centres and strictly positive seed-0 brightness. A zero candidate still counts.
+The original comparison's brightness reader and pass merger reproduced all four baseline
+medians. Both reference seeds were existing 2,048-sample renders.
+
+All entries after the count are percentages. Each native column includes the changes to
+its left. The footprint column still uses the original spatial filter.
+
+| Group | Count | Seed-1 bar | Baseline | Profile | Footprint | Final median | Final p90 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cottage horizon | 470,537 | 1.810282 | 1.909793 | 1.906234 | 1.935484 | 1.732926 | 14.191419 |
+| Cottage zenith | 408,741 | 3.220036 | 3.393844 | 3.205128 | 3.201302 | 2.906977 | 41.450068 |
+| House horizon | 279,424 | 4.302397 | 4.784131 | 4.792332 | 4.743833 | 4.115604 | 41.010378 |
+| House zenith | 229,728 | 5.376344 | 6.424174 | 6.194690 | 6.049822 | 5.148206 | 76.035640 |
+
+**All four groups pass.** The largest remaining tail is house zenith. Its p90 still
+exceeds the seed-pair p90 of 66.72%. The median criterion does not bound individual errors.
+
+For each original pass, use a fresh directory with the same input GLB and run
+`python3 lab/sky_profile.py original/job.json > candidate/job.json`. The 128 columns
+are identical. The script interpolates the 64 row centres in altitude, with 32 intervals
+between adjacent centres, then supplies direction Y and radiance to the ordinary job
+reader. This gives zenith radiance 0.00075533 at the horizon. The original executable
+measured the profile alone. All native runs used two threads, 2,048 paths and zero bounces.
+
+At `2d8bfa4`, the raster winner determines the triangle clipped to the unit texel.
+A triangle fan weighted by UV area samples the clipped polygon uniformly. The affine
+mapping has constant area scale. A separate stream per texel decouples origins from
+the stratified direction sequence. The half-screen regression measured 78.7% of open sky
+before this change and now lies within 3.5 percentage points of half.
+
+**Confirmed** — on coplanar samples 0.01 units apart, the spatial filter converted a
+noise-free 0 to 1 step into 0.499 to 0.501. At `468acdf`, direct sky weights include a
+Gaussian in the radiance difference, with bandwidth twice the combined standard error.
+Each estimate uses the sample second moment including blocked paths. Independent-ray
+variance is conservative for stratified directions. Donor extension is unchanged.
+At `c6e45ad`, multi-bounce jobs retain their original origins and fixture digest.

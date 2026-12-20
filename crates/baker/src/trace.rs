@@ -1,6 +1,10 @@
 // Shared cosine paths estimate all diffuse passes in fixed sample order.
 // Point flux becomes intensity over a sphere, then Lambertian radiance.
-use crate::{atlas::Point, bvh::Tree, scene::Scene};
+use crate::{
+    atlas::{Footprint, Point},
+    bvh::Tree,
+    scene::Scene,
+};
 use glam::Vec3;
 use serde::Deserialize;
 use std::f32::consts::{PI, TAU};
@@ -64,6 +68,13 @@ impl Stream {
         x = (x ^ (x >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
         x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
         ((x ^ (x >> 31)) >> 40) as f32 / 16777216.
+    }
+    fn direction(&mut self, n: Vec3, depth: u8, i: usize, width: usize) -> Vec3 {
+        if depth == 0 && i < width * width {
+            self.cosine(n, i, width)
+        } else {
+            self.cosine(n, 0, 1)
+        }
     }
     fn cosine(&mut self, n: Vec3, cell: usize, width: usize) -> Vec3 {
         let u = (self.next() + (cell % width) as f32) / width as f32;
@@ -144,28 +155,31 @@ impl World<'_> {
             }
         }
     }
-    pub fn trace_depth(&self, p: Point, samples: usize, out: &mut [Vec3], bounces: u8) {
+    pub fn trace_depth(
+        &self,
+        p: Point,
+        samples: usize,
+        out: &mut [Vec3],
+        variance: &mut [f32],
+        bounces: u8,
+    ) {
         let mut rng = Stream(p.index as u64);
         let eps = (p.step * 0.001).clamp(1e-5, 0.001);
+        let footprint = (bounces == 0).then(|| Footprint::new(p, &self.scene.faces));
+        let mut positions = Stream(!(p.index as u64));
         let start = p.p + p.n * eps;
         self.direct(start, p.n, Vec3::splat(samples as f32), out, true);
         let width = libm::sqrtf(samples as f32) as usize;
         for i in 0..samples {
-            let mut o = start;
+            let mut o = footprint.as_ref().map_or(start, |area| {
+                area.sample(positions.next(), positions.next()) + p.n * eps
+            });
             let mut n = p.n;
             let mut w = Vec3::ONE;
             for depth in 0..=bounces {
-                let r = if depth == 0 && i < width * width {
-                    rng.cosine(n, i, width)
-                } else {
-                    rng.cosine(n, 0, 1)
-                };
+                let r = rng.direction(n, depth, i, width);
                 let Some(hit) = self.tree.hit(&self.scene.faces, o, r, f32::INFINITY, false) else {
-                    for (g, v) in self.groups.iter().zip(out.iter_mut()) {
-                        if let Group::Sky { profile } = g {
-                            *v += w * profile.sample(r.y);
-                        }
-                    }
+                    self.escape(r.y, w, out, variance);
                     break;
                 };
                 if depth == bounces {
@@ -189,8 +203,30 @@ impl World<'_> {
                 self.direct(o, n, w, out, false);
             }
         }
-        for v in out {
-            *v /= samples as f32;
+        self.normalize(samples, bounces, out, variance);
+    }
+
+    fn escape(&self, y: f32, w: Vec3, out: &mut [Vec3], squares: &mut [f32]) {
+        for ((g, v), square) in self.groups.iter().zip(out).zip(squares) {
+            if let Group::Sky { profile } = g {
+                let light = profile.sample(y);
+                *v += w * light;
+                *square += light * light;
+            }
+        }
+    }
+
+    fn normalize(&self, samples: usize, bounces: u8, out: &mut [Vec3], variance: &mut [f32]) {
+        let n = samples as f32;
+        for ((g, v), var) in self.groups.iter().zip(out).zip(variance) {
+            *v /= n;
+            // Direct sky is scalar. Include blocked paths as zeros and use the
+            // independent-ray variance of the mean as a conservative noise estimate.
+            *var = if bounces == 0 && samples > 1 && matches!(g, Group::Sky { .. }) {
+                (*var / n - v.x * v.x).max(0.) / (n - 1.)
+            } else {
+                f32::INFINITY
+            };
         }
     }
 }

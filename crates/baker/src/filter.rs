@@ -76,7 +76,18 @@ fn donor(world: &World, q: &Point, p: &[Point], ids: &[usize]) -> Option<usize> 
     None
 }
 
-pub fn smooth(world: &World, p: &[Point], raw: &[Vec3]) -> Vec<Vec3> {
+// Two standard errors of the difference set the bilateral range bandwidth.
+fn contrast(delta: f32, variance: f32) -> f32 {
+    if delta == 0. || variance.is_infinite() {
+        return 1.;
+    }
+    if variance == 0. {
+        return 0.;
+    }
+    libm::expf(-delta * delta / (8. * variance))
+}
+
+pub fn smooth(world: &World, p: &[Point], raw: &[Vec3], variance: &[f32]) -> Vec<Vec3> {
     let mut ids: Vec<_> = (0..p.len()).collect();
     build(&mut ids, p, 0);
     let count = world.groups.len();
@@ -86,11 +97,12 @@ pub fn smooth(world: &World, p: &[Point], raw: &[Vec3]) -> Vec<Vec3> {
         .par_chunks_mut(count)
         .zip(p)
         .zip(&mut donors)
-        .for_each(|((dst, q), source)| {
+        .enumerate()
+        .for_each(|(i, ((dst, q), source))| {
             let mut taps = 0;
             let mut best = [(0.24 * 0.24, usize::MAX); 16];
             query(&ids, p, 0, q.p, &mut best);
-            let mut total = 0.;
+            let mut total = vec![0.; count];
             for (d, j) in best {
                 if j == usize::MAX {
                     break;
@@ -107,18 +119,23 @@ pub fn smooth(world: &World, p: &[Point], raw: &[Vec3]) -> Vec<Vec3> {
                 }
                 taps += 1;
                 let weight = libm::expf(-d / 0.02);
-                total += weight;
-                for (x, y) in dst.iter_mut().zip(&raw[j * count..]) {
-                    *x += *y * weight;
+                for k in 0..count {
+                    let a = i * count + k;
+                    let b = j * count + k;
+                    let w = weight * contrast(raw[a].x - raw[b].x, variance[a] + variance[b]);
+                    total[k] += w;
+                    dst[k] += raw[b] * w;
                 }
             }
             if taps < 5 && source.is_none() {
                 *source = donor(world, q, p, &ids);
             }
-            if total > 0. {
-                for x in dst {
-                    *x /= total;
-                }
+            for (k, sum) in total.into_iter().enumerate() {
+                dst[k] = if sum > 0. {
+                    dst[k] / sum
+                } else {
+                    raw[i * count + k]
+                };
             }
         });
     extend(result, donors, count)
