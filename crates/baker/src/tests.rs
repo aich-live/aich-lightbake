@@ -27,6 +27,7 @@ fn point(x: f32, index: usize) -> Point {
         n: Vec3::Z,
         step: 0.01,
         index,
+        owner: None,
     }
 }
 
@@ -218,6 +219,7 @@ fn corner_preserves_perpendicular_transport() {
                 p: Vec3::new(x, y, 0.),
                 n: Vec3::Z,
                 step: 0.1,
+                owner: None,
                 index: base,
             });
             raw.push(if col == 0 { Vec3::ZERO } else { Vec3::ONE });
@@ -225,6 +227,7 @@ fn corner_preserves_perpendicular_transport() {
                 p: Vec3::new(0., y, x + 0.1),
                 n: Vec3::X,
                 step: 0.1,
+                owner: None,
                 index: base + 12,
             });
             raw.push(Vec3::splat(0.2));
@@ -235,4 +238,41 @@ fn corner_preserves_perpendicular_transport() {
     let pixel = |x: usize| result[grid[5 * 24 + x]].x;
     assert!(((pixel(2) + pixel(3)) * 0.5 - 1.).abs() < 1e-5);
     assert!((pixel(14) - 0.2).abs() < 1e-5);
+}
+
+#[test]
+fn half_screen_integrates_receiver_area() {
+    // The first texel spans [0,1]². A close screen covers x <= 0.5.
+    let mut floor = wall(0.);
+    floor.p = [Vec3::ZERO, Vec3::X * 4., Vec3::Y * 4.];
+    floor.n = Vec3::Z;
+    let mut screen = wall(0.);
+    screen.p = [
+        Vec3::new(0.5, -10., 0.003),
+        Vec3::new(0.5, 10., 0.003),
+        Vec3::new(-10., 0., 0.003),
+    ];
+    screen.n = Vec3::Z;
+    let scene = Scene {
+        faces: vec![floor, screen],
+        images: vec![],
+        pack: false,
+    };
+    let world = World {
+        tree: bvh::Tree::new(&scene.faces),
+        scene: &scene,
+        groups: &[Group::Sky {
+            profile: Default::default(),
+        }],
+    };
+    let points = atlas::raster(&scene.faces[..1], 4).unwrap();
+    let irradiance = |i: usize| {
+        let mut value = [Vec3::ZERO];
+        world.trace_depth(points[i], 4096, &mut value, 0);
+        value[0].x
+    };
+    let open = irradiance(1);
+    assert!(open > 0.99);
+    let ratio = irradiance(0) / open;
+    assert!((ratio - 0.5).abs() < 0.035, "{ratio}");
 }

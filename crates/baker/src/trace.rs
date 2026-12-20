@@ -1,6 +1,10 @@
 // Shared cosine paths estimate all diffuse passes in fixed sample order.
 // Point flux becomes intensity over a sphere, then Lambertian radiance.
-use crate::{atlas::Point, bvh::Tree, scene::Scene};
+use crate::{
+    atlas::{Footprint, Point},
+    bvh::Tree,
+    scene::Scene,
+};
 use glam::Vec3;
 use serde::Deserialize;
 use std::f32::consts::{PI, TAU};
@@ -147,11 +151,13 @@ impl World<'_> {
     pub fn trace_depth(&self, p: Point, samples: usize, out: &mut [Vec3], bounces: u8) {
         let mut rng = Stream(p.index as u64);
         let eps = (p.step * 0.001).clamp(1e-5, 0.001);
+        let footprint = Footprint::new(p, &self.scene.faces);
+        let mut positions = Stream(!(p.index as u64));
         let start = p.p + p.n * eps;
         self.direct(start, p.n, Vec3::splat(samples as f32), out, true);
         let width = libm::sqrtf(samples as f32) as usize;
         for i in 0..samples {
-            let mut o = start;
+            let mut o = footprint.sample(positions.next(), positions.next()) + p.n * eps;
             let mut n = p.n;
             let mut w = Vec3::ONE;
             for depth in 0..=bounces {

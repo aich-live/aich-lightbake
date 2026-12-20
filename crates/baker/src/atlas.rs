@@ -1,6 +1,8 @@
 // Project adjacent triangle pairs and place charts on a block skyline.
 // Rasterize all touched cells, favoring the nearest chart interior.
+mod footprint;
 use crate::{scene::Triangle, Result};
+pub use footprint::Footprint;
 use glam::{Vec2, Vec3};
 use std::ops::Range;
 
@@ -111,6 +113,7 @@ pub struct Point {
     pub n: Vec3,
     pub step: f32,
     pub index: usize,
+    pub owner: Option<(usize, usize)>,
 }
 
 fn closest(p: Vec2, v: [Vec2; 3], det: f32) -> Option<(Vec3, f32)> {
@@ -142,7 +145,7 @@ fn closest(p: Vec2, v: [Vec2; 3], det: f32) -> Option<(Vec3, f32)> {
 pub fn raster(f: &[Triangle], size: usize) -> Result<Vec<Point>> {
     let mut grid = vec![None; size * size];
     let mut dist = vec![f32::INFINITY; grid.len()];
-    for t in f {
+    for (id, t) in f.iter().enumerate() {
         let v = t.uv.map(|u| u * size as f32);
         let [a, b, c] = v;
         let det = (b - a).perp_dot(c - a);
@@ -173,6 +176,7 @@ pub fn raster(f: &[Triangle], size: usize) -> Result<Vec<Point>> {
                         n: t.n,
                         step,
                         index,
+                        owner: Some((id, size)),
                     });
                 }
             }
