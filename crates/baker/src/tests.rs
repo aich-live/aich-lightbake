@@ -51,7 +51,7 @@ fn white_receiver_units() {
         groups: &groups,
     };
     let mut values = [Vec3::ZERO; 2];
-    world.trace(point(0., 0), 16, &mut values);
+    world.trace_depth(point(0., 0), 16, &mut values, 4);
     assert!((values[0].x - 24. / (4. * PI * PI)).abs() < 0.0001);
     assert!((values[1].x - 1. / PI).abs() < 1e-6);
 }
@@ -66,7 +66,9 @@ fn extend_buried_side_only() {
     let world = World {
         tree: bvh::Tree::new(&scene.faces),
         scene: &scene,
-        groups: &[Group::Sky],
+        groups: &[Group::Sky {
+            profile: Default::default(),
+        }],
     };
     let points = [point(-0.02, 0), point(0.02, 1)];
     assert_eq!(
@@ -85,7 +87,9 @@ fn no_transfer_across_two_sides() {
     let world = World {
         tree: bvh::Tree::new(&scene.faces),
         scene: &scene,
-        groups: &[Group::Sky],
+        groups: &[Group::Sky {
+            profile: Default::default(),
+        }],
     };
     let points = [point(-0.02, 0), point(0.02, 1)];
     let raw = [Vec3::ZERO, Vec3::ONE];
@@ -179,7 +183,7 @@ fn normalized_second_channel_survives_mirrored_hierarchy() {
         json: serde_json::to_vec(&json).unwrap().into(),
         bin: Some(bin.into()),
     };
-    let scene = scene::read(&glb.to_vec().unwrap()).unwrap();
+    let (scene, _) = scene::load(&glb.to_vec().unwrap(), false).unwrap();
     assert!(!scene.pack);
     let face = &scene.faces[0];
     assert_eq!(face.n, Vec3::Z);
@@ -199,7 +203,9 @@ fn corner_preserves_perpendicular_transport() {
     let world = World {
         tree: bvh::Tree::new(&scene.faces),
         scene: &scene,
-        groups: &[Group::Sky],
+        groups: &[Group::Sky {
+            profile: Default::default(),
+        }],
     };
     let mut points = vec![];
     let mut raw = vec![];
