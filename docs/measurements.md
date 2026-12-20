@@ -1,0 +1,107 @@
+# Room measurements
+
+The fixture has an east window, sofa, rug and two lamp circuits. Both [views](../examples/views.json)
+use the first sun, sky and both circuits at full strength. The dynamic comparison uses ambient fill,
+a directional light and unshadowed point lights. Each frame is scaled to mean linear luminance 0.18,
+mapped by x/(1+x) and converted to 8-bit sRGB. PSNR is 10 log10(255² / RGB MSE). SSIM uses display
+luma, non-overlapping 8×8 blocks, population moments and constants 0.01 and 0.03 relative to white.
+
+Run these commands after the [development setup](../README.md#development) on a Linux CPU machine. Save the fast sheet before the
+second run replaces it. Each run writes a sheet and `results.json` under `examples/out/`. The
+bundle size counts only the manifest, scene GLB and six referenced KTX2 files.
+
+```sh
+npm run lab
+cp examples/out/sheet.png examples/out/fast.png
+npm run showcase
+node lab/crops.mjs examples/out/fast.png examples/out/sheet.png
+```
+
+### Native bake comparison
+
+Both views use 256-sample reference frames. Values within a pair follow view order.
+The default camera integrates a 5×5 grid in linear light. Seam PSNR covers visible normal
+discontinuities expanded by one pixel, with 7,605 and 9,915 pixels in the two masks.
+The reference bake rows use the recorded seam-corrected results at revision `398029a`.
+Measurements used eight threads on an 8-CPU Linux machine. Wall times exclude compression,
+reference rendering and scoring. Load varied between runs.
+
+| Bake | Size × samples | Seconds | PSNR (dB) | SSIM | Seam PSNR (dB) |
+| --- | --- | ---: | --- | --- | --- |
+| Reference | 256² × 16 | 1.88 | 34.188 / 34.791 | .877 / .904 | 30.16 / 30.92 |
+| Native | 256² × 16 | 0.34 | 34.613 / 35.407 | .886 / .911 | 31.18 / 32.14 |
+| Reference | 1024² × 256 | 364.63 | 38.094 / 37.993 | .918 / .938 | 34.27 / 34.20 |
+| Native | 1024² × 256 | 41.78 | 38.102 / 38.121 | .918 / .937 | 34.19 / 34.33 |
+
+Run `node lab/run.mjs --single` on the same bundle to reproduce the original centre-sample
+comparison. Native fast PSNR was 33.77 / 33.92 dB with SSIM .875 / .898 and seam PSNR
+28.11 / 27.89 dB. Native showcase PSNR was 36.70 / 35.83 dB with SSIM .907 / .925 and
+seam PSNR 29.94 / 28.81 dB. The original comparison follows below.
+
+### Historical reference bakes
+
+Both bakes used version 5.2.6, seed 0 and eight CPU threads. Times include geometry,
+packing, six diffuse passes and filtering. They exclude truth rendering, encoding and scoring.
+
+| Atlas | Samples | Bake (s) | Bundle (bytes) |
+| --- | ---: | ---: | ---: |
+| 256² | 16 | 1.88 | 228,082 |
+| 1024² | 256 | 364.63 | 2,474,918 |
+
+The [measurements](../lab/results.json) use the same 256-sample reference frames before and
+after extension. The final sheet uses the second table. Each output pixel averages a 5×5 grid
+of linear samples in both lighting paths to resolve subpixel cushion gaps. The mask uses native
+resolution. All PSNR columns are in dB. Seam PSNR uses the same graded RGB error
+restricted to visible folds and silhouettes. Mark both pixels of each horizontal or vertical
+pair whose encoded view normals differ by at least 0.2 in Euclidean distance, then expand
+one pixel in all directions. The masks cover 7,605 and 9,915 pixels respectively. Parallel
+surfaces with identical normals can meet without triggering this mask.
+
+### Single centre sample
+
+| Bake | View | Dynamic | Before | After | Seam before | Seam after | SSIM after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 256² × 16 | 1 | 23.13 | 33.25 | 33.46 | 27.54 | 27.86 | 0.865 |
+| 256² × 16 | 2 | 19.70 | 33.31 | 33.45 | 27.24 | 27.36 | 0.891 |
+| 1024² × 256 | 1 | 23.13 | 36.64 | 36.92 | 29.99 | 30.61 | 0.910 |
+| 1024² × 256 | 2 | 19.70 | 35.70 | 35.80 | 28.70 | 28.88 | 0.928 |
+
+### 5×5 coverage
+
+| Bake | View | Dynamic | Before | After | Seam before | Seam after | SSIM after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 256² × 16 | 1 | 23.16 | 34.01 | 34.19 | 29.81 | 30.16 | 0.877 |
+| 256² × 16 | 2 | 19.71 | 34.64 | 34.79 | 30.69 | 30.92 | 0.904 |
+| 1024² × 256 | 1 | 23.16 | 38.06 | 38.09 | 34.17 | 34.27 | 0.918 |
+| 1024² × 256 | 2 | 19.71 | 37.96 | 37.99 | 34.06 | 34.20 | 0.938 |
+
+The lab now traces 256 reference samples at both settings. To reuse existing reference frames,
+run `node lab/fixture.mjs --showcase --reuse-truth && node lab/run.mjs`. To compare the fast
+native UV and RGBE digest across thread counts and architectures, run
+`node lab/fixture.mjs --digest` after the release build. Run
+`blender -b --python-exit-code 1 -P lab/lamp.py` for point-source calibration.
+
+### Wall detail
+
+![Path-traced reference, dynamic lighting and showcase bake](../lab/sheet.png)
+
+![Fast and showcase crops at twice native size](../lab/crops.png)
+
+With 16 paths per texel, sampling noise survives the world-space average as broad patches.
+The Gaussian has a 10 cm standard deviation and a 24 cm cutoff. Its 16 nearest candidates
+include points later rejected for orientation, plane distance or occlusion. At 256² the atlas
+covered 29,596 texels, or 9.46 texels/m estimated as √(covered texels / total surface area).
+At 1024² it covered 845,575 texels (50.56 texels/m). Median distance to the farthest accepted
+neighbor fell from 14.45 to 4.64 cm. Median effective taps (1 / sum of squared normalized weights)
+rose from 6.10 to 15.98. The showcase increases path count and density while retaining local
+shadow detail. Both adaptive sampling and image denoising are disabled.
+
+In separate 5.2.6 fast runs against 32-sample truth, bypassing the average reduced PSNR to
+27.96/29.20 dB. Disabling four-pixel dilation reduced it to 27.42/28.39 dB. Keep both stages.
+The [atlas and texel probes](investigation-seams.md) show how covered samples
+inside overlapping walls and beneath cushions entered bilinear reads. The corner regression
+isolates this error with two planes and synthetic transport.
+
+Maximum absolute half-float rounding error was below 0.00049 in both runs. Each KTX2 has one
+level and the mixed half-float target uses linear sampling without mip generation. This avoids
+averaging unrelated charts at coarse levels. Zstandard level 19 controls lossless compression.

@@ -3,7 +3,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: ['**']
     tags: ["v*"]
   pull_request:
 
@@ -51,7 +51,7 @@ jobs:
       - run: cargo test --locked --release -- --test-threads=4
         env:
           RAYON_NUM_THREADS: "4"
-      - run: npm ci && npm test && npm run build
+      - run: npm ci && npm test
       - name: Build, verify the pinned digest and pack
         env:
           PLATFORM: ${{ matrix.platform }}
@@ -80,6 +80,13 @@ jobs:
           else
             bash scripts/package.sh
           fi
+      - name: Build documentation with the tested encoder
+        if: matrix.platform == 'linux-x64-glibc'
+        run: |
+          tar -xzf packages/aich-lightbake-linux-x64-glibc-*.tgz package/basisu
+          export LIGHTBAKE_BINARY="$PWD/target/release/lightbake-native"
+          export LIGHTBAKE_BASISU="$PWD/package/basisu"
+          npm run site:build
       - name: Keep one tested copy of the portable package
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -118,9 +125,9 @@ jobs:
           pattern: release-*
           merge-multiple: true
       - run: |
-          sha256sum lightbake-native-* > SHA256SUMS
+          sha256sum lightbake-native-* *.tgz > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --generate-notes lightbake-native-* SHA256SUMS
+            --generate-notes lightbake-native-* *.tgz SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
 

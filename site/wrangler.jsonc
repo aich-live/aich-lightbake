@@ -1,0 +1,5 @@
+{
+  "name": "aich-live-lightbake-site",
+  "assets": { "directory": "./.vitepress/dist" },
+  "routes": [{ "pattern": "lightbake.aich.live", "custom_domain": true }]
+}

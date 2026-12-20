@@ -1,6 +1,8 @@
 {
   "name": "aich-lightbake",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "description": "Bake static diffuse lighting for three.js and mix light groups at runtime",
+  "homepage": "https://lightbake.aich.live",
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
@@ -22,6 +24,9 @@
     "LICENSE-*"
   ],
   "scripts": {
+    "pretest": "npm run build",
+    "site:dev": "npm run build && node scripts/room.mjs && vitepress dev site",
+    "site:build": "npm run build && node scripts/room.mjs && vitepress build site",
     "test": "node --import tsx --test test/*.mjs",
     "build": "tsc && tsc --noEmit --rootDir . -p examples",
     "fixture": "node lab/fixture.mjs",
@@ -42,15 +47,17 @@
     "tsx": "^4.20.0",
     "typescript": "~5.9.3",
     "playwright": "1.56.1",
+    "vitepress": "1.6.4",
+    "vue": "3.5.22",
     "vite": "^7.2.0",
     "prettier": "^3.6.0"
   },
   "optionalDependencies": {
-    "aich-lightbake-darwin-arm64": "0.1.1",
-    "aich-lightbake-darwin-x64": "0.1.1",
-    "aich-lightbake-linux-x64-glibc": "0.1.1",
-    "aich-lightbake-linux-x64-musl": "0.1.1",
-    "aich-lightbake-linux-arm64-glibc": "0.1.1",
-    "aich-lightbake-win32-x64": "0.1.1"
+    "aich-lightbake-darwin-arm64": "0.1.2",
+    "aich-lightbake-darwin-x64": "0.1.2",
+    "aich-lightbake-linux-x64-glibc": "0.1.2",
+    "aich-lightbake-linux-x64-musl": "0.1.2",
+    "aich-lightbake-linux-arm64-glibc": "0.1.2",
+    "aich-lightbake-win32-x64": "0.1.2"
   }
 }

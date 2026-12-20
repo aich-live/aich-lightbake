@@ -50,7 +50,7 @@ for (const x of [-1, 1]) {
 }
 box("Rug", [0, 0.012, -0.2], [3.8, 0.024, 2], [0.66, 0.48, 0.29]);
 const showcase = process.argv.includes("--showcase");
-const dir = "examples/out";
+const dir = process.env.LIGHTBAKE_FIXTURE_DIR ?? "examples/out";
 mkdirSync(dir, { recursive: true });
 cpSync("node_modules/three/examples/jsm/libs/basis", dir + "/basis", {
   recursive: true,

@@ -1,10 +1,12 @@
 [package]
 name = "lightbake-native"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Deterministic CPU baker for diffuse lightmaps from static glTF scenes"
 readme = "README.md"
+repository = "https://github.com/aich-live/aich-lightbake"
+homepage = "https://lightbake.aich.live"
 documentation = "https://docs.rs/lightbake-native"
 keywords = ["lightmap", "gltf", "rendering", "baking"]
 categories = ["graphics", "command-line-utilities"]

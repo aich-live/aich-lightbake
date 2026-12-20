@@ -4,3 +4,5 @@ out/
 __pycache__/
 *.blend1
 target/
+site/public/room/
+site/.vitepress/cache/
