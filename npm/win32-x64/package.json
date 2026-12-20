@@ -2,6 +2,11 @@
   "name": "aich-lightbake-win32-x64",
   "version": "0.1.0",
   "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aich-live/aich-lightbake.git",
+    "directory": "npm/win32-x64"
+  },
   "os": [
     "win32"
   ],

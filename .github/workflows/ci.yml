@@ -103,7 +103,7 @@ jobs:
     steps:
       - id: flags
         run: |
-          echo "npm=${{ secrets.NPM_TOKEN != '' || vars.NPM_TRUSTED == 'true' }}" >> "$GITHUB_OUTPUT"
+          echo "npm=${{ vars.NPM_TRUSTED == 'true' }}" >> "$GITHUB_OUTPUT"
           echo "crates=${{ secrets.CARGO_REGISTRY_TOKEN != '' || vars.CRATES_TRUSTED == 'true' }}" \
             >> "$GITHUB_OUTPUT"
 
@@ -140,13 +140,13 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+      # Trusted publishing (OIDC) stages each version; a maintainer approves it with 2FA on npmjs.com.
+      - run: npm install -g npm@11.19.1
       - run: |
           for package in aich-lightbake-{darwin,linux,win32}-*.tgz; do
-            npm publish "./$package" --access public
+            npm stage publish "./$package" --access public
           done
-          npm publish ./aich-lightbake-[0-9]*.tgz --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          npm stage publish ./aich-lightbake-[0-9]*.tgz --access public
 
   crates:
     needs: [release, release-options]
