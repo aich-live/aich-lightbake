@@ -165,13 +165,15 @@ impl World<'_> {
     ) {
         let mut rng = Stream(p.index as u64);
         let eps = (p.step * 0.001).clamp(1e-5, 0.001);
-        let footprint = Footprint::new(p, &self.scene.faces);
+        let footprint = (bounces == 0).then(|| Footprint::new(p, &self.scene.faces));
         let mut positions = Stream(!(p.index as u64));
         let start = p.p + p.n * eps;
         self.direct(start, p.n, Vec3::splat(samples as f32), out, true);
         let width = libm::sqrtf(samples as f32) as usize;
         for i in 0..samples {
-            let mut o = footprint.sample(positions.next(), positions.next()) + p.n * eps;
+            let mut o = footprint.as_ref().map_or(start, |area| {
+                area.sample(positions.next(), positions.next()) + p.n * eps
+            });
             let mut n = p.n;
             let mut w = Vec3::ONE;
             for depth in 0..=bounces {
