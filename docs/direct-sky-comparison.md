@@ -1,3 +1,5 @@
+KB consulted: the Blender lightmap notes cover display failures. No matching direct-sky diagnosis.
+
 # Direct sky comparison on two architectural scenes
 
 The comparison uses the native baker at `355673d` and Cycles CPU 5.2.2 LTS. Both ran on the same
@@ -95,3 +97,144 @@ reference brightness had median errors of 0.25–1.08% across the four groups. T
 centres had medians of 6.59–11.57%. This split does not change acceptance. It supports a
 local variation effect, though it cannot separate filtering, ray visibility, sample noise
 and triangle ownership. The brightest band alone meets the median target in every group.
+
+## Second measurement
+
+At `498d509` the transport source was unchanged from `355673d`. A diagnostic build saved
+the linear samples before smoothing and donor extension, then encoded both branches through
+the same dilation, RGBE and half-float path. All 48 filtered HDR files matched the stored
+outputs byte for byte. Both branches used the original pass files, owner maps and references.
+The reference metadata confirms 2,048 samples, zero bounces, no filter and no denoiser.
+
+| Scene and sky | Default median | Raw median | Raw p90 | Raw zeros | Default within 2% |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cottage horizon | 1.910% | 3.045% | 28.366% | 13,586 | 50.85% |
+| Cottage zenith | 3.394% | 5.274% | 78.242% | 28,494 | 42.78% |
+| House horizon | 4.784% | 7.262% | 88.734% | 18,475 | 31.58% |
+| House zenith | 6.424% | 9.212% | 100.000% | 26,485 | 29.02% |
+
+**Filtering hypothesis refuted.** Disabling the filter increases every median and every zero
+count. The filter reduces sampling variation enough to outweigh its bias on this metric.
+The comparison still measures the delivered atlas. There is no accuracy case here for a raw job option.
+
+### Location of filtered zeros
+
+Counts use positive reference brightness. Replaying the last-triangle rule reproduced every
+pass index. The native raster recorded its winning face and squared distance from the centre
+to that face. Every covered centre had a raster sample in the selected pass, so **zero**
+came from gutter dilation or a missing sample. Edge counts indicate positive distance
+(conservative coverage). Mismatch counts compare face indices within the selected pass.
+Fill counts indicate a donor copy. These attributes may overlap.
+
+| Scene and sky | Zeros | Pass 0 | Later passes | Edge | Mismatch | Fill | Lit before filtering |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cottage horizon | 3,408 | 3,249 | 159 | 3 | 1 | 310 | 7 |
+| Cottage zenith | 18,969 | 18,780 | 189 | 5 | 3 | 364 | 96 |
+| House horizon | 2,350 | 2,160 | 190 | 4 | 2 | 203 | 24 |
+| House zenith | 13,642 | 13,413 | 229 | 8 | 2 | 187 | 24 |
+
+Nonzero counts in later passes, given as pass (horizon, zenith), were
+
+- Cottage — 2 (2, 2), 3 (4, 4), 5 (149, 179), 6 (4, 4).
+- House — 1 (11, 28), 2 (1, 2), 4 (2, 10), 5 (125, 133), 6 (47, 52), 8 (1, 1),
+  10 (1, 1), 11 (1, 1), 14 (1, 1).
+
+**Zero-rate inference refuted.** Despite the house zenith p90 of 100%, the zero fraction
+was 5.94%. Another 10,107 centres exceeded twice the reference, with error above 100%.
+
+Replaying the same 2,048 directions for each filtered zero and skipping its own triangle
+restored **zero** dark raw samples. Multiplying the normal offset by ten restored nine
+cottage zenith samples only. Dividing it by ten restored one horizon sample in each scene.
+These checks used positivity after half conversion. They rule out frequent self-intersection
+as the cause. They cannot distinguish nearby real blockers from differences in where the two
+engines sample the surface.
+
+Even excluding all donor, edge and mismatched centres as a diagnostic, the four default
+medians were 1.849%, 3.297%, 4.626% and 6.206% in table order. Acceptance includes them all.
+
+### Why zenith can be positive in Cycles on a downward face
+
+The native table specifies zero zenith radiance for the whole lower hemisphere. The reference
+uses a 128 × 64 linear environment texture. Its two rows nearest the horizon sample altitudes
+of ±π/128. Linear interpolation gives a small positive zenith signal down to −π/128.
+Even a perfectly downward receiver can see that strip. Changing the native profile evaluator
+in a diagnostic build to interpolate between the same row centres isolated this effect.
+The rays, visibility, seed and sample count stayed fixed.
+
+The following counts are among filtered zeros. Down means normal Y below −0.999999.
+No escape means no ray reached the sky, measured by zero unrounded horizon accumulation.
+Restored counts require a dark raw sample that became positive after half conversion, before
+smoothing. The new-seed control kept the original profile. Columns can overlap.
+
+| Scene and sky | Down | No escape | Restored by image | Of those, down | Restored by new seed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cottage horizon | 715 | 3,401 | 0 | 0 | 138 |
+| Cottage zenith | 12,450 | 2,036 | 10,007 | 6,986 | 204 |
+| House horizon | 702 | 2,326 | 0 | 0 | 161 |
+| House zenith | 9,894 | 1,615 | 6,815 | 5,326 | 143 |
+
+**Confirmed** — the environment representations differ near the horizon. The native evaluator
+correctly follows the supplied piecewise-linear Y profile. A caller matching a texture can
+tabulate its interpolated radiance as a function of Y. Applying that blur to arbitrary profiles
+inside the baker would violate the job contract.
+
+Donor copies accounted for 7, 2, 24 and 0 cases respectively where a positive raw sample
+became a filtered zero. Retaining the raw value in those 33 cases would improve 21 and worsen
+12. Small positive values can also round to zero in half precision after averaging.
+
+### Geometry check
+
+Matching all receiver triangles by their ordered UV corners and nearest world positions
+against the reference loader gave maximum coordinate discrepancies of 9.54 × 10⁻⁷ for
+cottage and 1.91 × 10⁻⁶ for house. All 15,910 native normals had dot product at least
+0.9999 with the corresponding reference geometric normals. This checks the input
+transformations, leaving the actual subpixel bake positions inside Cycles unobserved.
+
+### Sampling checks
+
+A reproducible subset used NumPy `default_rng(42)` on the flattened atlas for each scene,
+keeping draws below 1/384 in pass zero with a positive reference in either sky. Each sky
+retained only its own positive references. This diagnostic compares unencoded float estimates
+with the same reference. The default column uses the original encoded result on that subset.
+Each trial used 65,536 stratified cosine rays per centre. Jitter added independent offsets in
+two orthonormal tangent directions, with each offset drawn from three summed uniforms,
+centred and scaled to the listed standard deviation in local texel widths. The jitter trials
+approximate a pixel footprint and can cross a triangle boundary.
+
+| Scene and sky | N | Default | Point | 0.20 | 0.35 | 0.55 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cottage horizon | 1,167 | 1.63% | 1.31% | 1.23% | 1.38% | 1.41% |
+| Cottage zenith | 1,015 | 3.17% | 2.51% | 2.66% | 2.74% | 2.84% |
+| House horizon | 633 | 4.99% | 4.20% | 4.21% | 4.37% | 4.85% |
+| House zenith | 519 | 6.52% | 5.29% | 5.41% | 5.18% | 5.98% |
+
+Two further trials used independent seeds, a 0.20 footprint and linear interpolation in
+altitude between the 64 row centres of the reference environment. Pair error divides the
+absolute difference by the pair mean, omitting one jointly black cottage horizon centre.
+The comparison of that mean to Cycles keeps the black centre. Values below are medians.
+
+| Scene and sky | Native pair error | Pair mean vs Cycles | Pair mean / Cycles |
+| --- | ---: | ---: | ---: |
+| Cottage horizon | 0.30% | 1.20% | 0.99963 |
+| Cottage zenith | 0.46% | 2.47% | 0.99991 |
+| House horizon | 0.74% | 4.14% | 1.00001 |
+| House zenith | 0.98% | 5.28% | 1.00001 |
+
+**Confirmed** — native sampling variation contributes, especially on dim centres.
+Increasing the ray count and changing the footprint still leave three misses on the subset.
+The ratios give little evidence for a global scale correction. **Ambiguous** — the residual
+is consistent with variance in a single 2,048-sample reference, but the repeatability of
+the native estimates cannot exclude systematic differences in visibility or bake sampling.
+These subset checks do not establish a lower bound or replace the full acceptance test.
+
+### Acceptance decision
+
+**One of four groups passes.** Even correcting every filtered zero perfectly would put only
+47.42% of cottage zenith, 32.42% of house horizon and 34.96% of house zenith within 2%.
+Reaching half would still require bringing at least 10,540, 49,118 and 34,555 additional
+nonzero centres respectively within tolerance. This bound uses the full measured counts.
+
+The trials did not establish a baker correction that reaches the target. Production code,
+fixture digests, references, pass assignments and acceptance remain unchanged. The next
+discriminating checks would be a comparison of per-ray visibility at identical origins and a variance
+estimate from independent sample batches, if those intermediate reference data exist.
