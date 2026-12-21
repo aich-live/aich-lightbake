@@ -45,3 +45,8 @@ The following job preserves UVs and writes direct lighting to `0.hdr` and `1.hdr
   linear radiance. Values interpolate linearly and clamp to the first and last samples.
   Omitting the profile gives unit radiance. All groups share the same paths.
   `maxBounces` defaults to four diffuse reflections after the receiver. Zero keeps direct light only.
+- For a white unit-irradiance sun with its primary contribution supplied at runtime,
+  use `{"kind":"sun","direction":[0.35,1.6,1],"indirectOnly":true}`.
+  The direction points toward the sun. This pass is black at zero bounces.
+  Omitting `indirectOnly` includes direct sun. Profiled skies receive both direct
+  and reflected light and use the clipped receiver footprint for shared paths.

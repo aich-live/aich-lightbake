@@ -44,7 +44,7 @@ fn white_receiver_units() {
             points: vec![Vec3::Z],
             color: None,
         },
-        Group::Sun { direction: Vec3::Z },
+        serde_json::from_str(r#"{"kind":"sun","direction":[0,0,1]}"#).unwrap(),
     ];
     let world = World {
         tree: bvh::Tree::new(&scene.faces),

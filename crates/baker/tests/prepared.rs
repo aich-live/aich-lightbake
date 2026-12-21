@@ -55,19 +55,24 @@ fn input(doc: &Value) -> Vec<u8> {
 }
 
 fn run(doc: &Value, threads: usize) -> Result<Vec<Vec<u8>>> {
+    run_bounces(doc, threads, 0)
+}
+
+fn run_bounces(doc: &Value, threads: usize, depth: u8) -> Result<Vec<Vec<u8>>> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!("lightbake-{}-{id}", std::process::id()));
     fs::create_dir(&dir)?;
-    let job = json!({"size":32,"samples":1024,"threads":threads,"fixedAtlas":true,"maxBounces":0,
+    let job = json!({"size":32,"samples":1024,"threads":threads,"fixedAtlas":true,"maxBounces":depth,
         "groups":[{"kind":"sky","profile":[[-1,0],[0,0],[1,1]]},
                   {"kind":"sky","profile":[[0,1],[1,0]]},
-                  {"kind":"sun","direction":[0,1,0]}]});
+                  {"kind":"sun","direction":[0,1,0]},
+                  {"kind":"sun","direction":[-1,1,0],"indirectOnly":true}]});
     fs::write(dir.join("job.json"), job.to_string())?;
     fs::write(dir.join("input.glb"), input(doc))?;
     let result = bake(&dir).and_then(|_| {
         assert!(!dir.join("uv.bin").exists());
-        (0..3)
+        (0..4)
             .map(|i| {
                 let hdr = fs::read(dir.join(format!("{i}.hdr")))?;
                 Ok(hdr[hdr.len() - 4096..].to_vec())
@@ -140,4 +145,21 @@ fn invalid_layouts_identify_the_receiver() {
             "{error}"
         );
     }
+}
+
+#[test]
+fn daylight_keeps_sky_and_excludes_primary_sun() {
+    let mut doc = model("blocker");
+    // Rotate the overhead patch into a vertical reflector facing the receiver.
+    doc["nodes"][1]["translation"] = json!([0.5, 0, 0]);
+    doc["nodes"][1]["rotation"] = json!([0, 0, 0.70710678, 0.70710678]);
+    let direct = run(&doc, 1).unwrap();
+    assert_eq!(pixel(&direct[3], 18, 2), 0.);
+    let bounced = run_bounces(&doc, 1, 4).unwrap();
+    assert_eq!(bounced, run_bounces(&doc, 2, 4).unwrap());
+    assert!(pixel(&bounced[3], 18, 2) > 0.005);
+    assert!(pixel(&bounced[1], 18, 2) > pixel(&direct[1], 18, 2));
+    assert!(pixel(&bounced[0], 18, 2) > 0.3);
+    let clear = run_bounces(&model("pass-through"), 2, 4).unwrap();
+    assert_eq!(pixel(&clear[3], 18, 2), 0.);
 }

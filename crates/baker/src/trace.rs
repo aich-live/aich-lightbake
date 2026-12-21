@@ -18,6 +18,8 @@ pub enum Group {
     },
     Sun {
         direction: Vec3,
+        #[serde(default, rename = "indirectOnly")]
+        indirect_only: bool,
     },
     Lamp {
         points: Vec<Vec3>,
@@ -134,7 +136,11 @@ impl World<'_> {
         for (g, value) in self.groups.iter().zip(out) {
             match g {
                 Group::Sky { .. } => (),
-                Group::Sun { direction } => {
+                Group::Sun {
+                    indirect_only: true,
+                    ..
+                } if primary => (),
+                Group::Sun { direction, .. } => {
                     *value += w * visible(direction.normalize(), f32::INFINITY)
                 }
                 Group::Lamp {
@@ -165,7 +171,11 @@ impl World<'_> {
     ) {
         let mut rng = Stream(p.index as u64);
         let eps = (p.step * 0.001).clamp(1e-5, 0.001);
-        let footprint = (bounces == 0).then(|| Footprint::new(p, &self.scene.faces));
+        let profiled = self
+            .groups
+            .iter()
+            .any(|g| matches!(g, Group::Sky { profile } if !profile.0.is_empty()));
+        let footprint = (bounces == 0 || profiled).then(|| Footprint::new(p, &self.scene.faces));
         let mut positions = Stream(!(p.index as u64));
         let start = p.p + p.n * eps;
         self.direct(start, p.n, Vec3::splat(samples as f32), out, true);
@@ -211,7 +221,8 @@ impl World<'_> {
             if let Group::Sky { profile } = g {
                 let light = profile.sample(y);
                 *v += w * light;
-                *square += light * light;
+                let red = w.x * light;
+                *square += red * red;
             }
         }
     }
@@ -220,9 +231,10 @@ impl World<'_> {
         let n = samples as f32;
         for ((g, v), var) in self.groups.iter().zip(out).zip(variance) {
             *v /= n;
-            // Direct sky is scalar. Include blocked paths as zeros and use the
-            // independent-ray variance of the mean as a conservative noise estimate.
-            *var = if bounces == 0 && samples > 1 && matches!(g, Group::Sky { .. }) {
+            // Match the filter's red-channel distance. A sky path contributes
+            // at most once, including zero when it terminates before escape.
+            let sky = matches!(g, Group::Sky { profile } if bounces == 0 || !profile.0.is_empty());
+            *var = if samples > 1 && sky {
                 (*var / n - v.x * v.x).max(0.) / (n - 1.)
             } else {
                 f32::INFINITY
