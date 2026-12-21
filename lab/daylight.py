@@ -28,21 +28,29 @@ def material(record, overrides):
 
 
 def restore(source, prepared, output):
-    # Split primitives retain their original position accessor even when
-    # assigned new index buffers. Require an unambiguous material for each.
+    # Each placement became one mesh, with receiver and blocker subsets
+    # consecutive in the original primitive order. Consume their index counts.
     doc, blob = read_glb(prepared)
     original, _ = read_glb(source / "scene.glb")
     overrides = json.loads((source / "bake-lighting.json").read_text())["albedo"]
     doc["materials"] = [material(m, overrides) for m in original["materials"]]
-    ids = {}
-    for mesh in original["meshes"]:
-        for p in mesh["primitives"]:
-            key = p["attributes"]["POSITION"]
-            if ids.setdefault(key, p["material"]) != p["material"]:
-                raise ValueError("Ambiguous position accessor")
-    for mesh in doc["meshes"]:
-        for p in mesh["primitives"]:
-            p["material"] = ids[p["attributes"]["POSITION"]]
+    placements = (original["meshes"][node["mesh"]] for node in original["nodes"]
+                  if "mesh" in node and not node["extras"].get("aich", {}).get("probe")
+                  for _ in node["extras"].get("furnishingInstances", [None]))
+    for mesh, src in zip(doc["meshes"], placements, strict=True):
+        parts = iter(mesh["primitives"])
+        for prim in src["primitives"]:
+            remaining = original["accessors"][prim["indices"]]["count"]
+            while remaining > 0:
+                part = next(parts)
+                if part["attributes"]["POSITION"] != prim["attributes"]["POSITION"]:
+                    raise ValueError("Unexpected split order")
+                part["material"] = prim["material"]
+                remaining -= doc["accessors"][part["indices"]]["count"]
+            if remaining:
+                raise ValueError("Unexpected split index count")
+        if next(parts, None) is not None:
+            raise ValueError("Unmatched split primitive")
     data = json.dumps(doc).encode()
     data += b" " * (-len(data) % 4)
     header = struct.pack("<4sIII4s", b"glTF", 2, 20 + len(data) + len(blob), len(data), b"JSON")
