@@ -73,7 +73,7 @@ fn extend_buried_side_only() {
     };
     let points = [point(-0.02, 0), point(0.02, 1)];
     let raw = [Vec3::ZERO, Vec3::ONE];
-    let result = filter::smooth(&world, &points, &raw, &[f32::INFINITY; 2]);
+    let result = filter::smooth(&world, &points, &raw, &[f32::INFINITY; 2], false);
     assert_eq!(result, [Vec3::ONE; 2]);
 }
 
@@ -94,7 +94,7 @@ fn no_transfer_across_two_sides() {
     let points = [point(-0.02, 0), point(0.02, 1)];
     let raw = [Vec3::ZERO, Vec3::ONE];
     assert_eq!(
-        filter::smooth(&world, &points, &raw, &[f32::INFINITY; 2]),
+        filter::smooth(&world, &points, &raw, &[f32::INFINITY; 2], false),
         raw
     );
 }
@@ -235,7 +235,8 @@ fn corner_preserves_perpendicular_transport() {
             raw.push(Vec3::splat(0.2));
         }
     }
-    let result = filter::smooth(&world, &points, &raw, &vec![f32::INFINITY; raw.len()]);
+    let variance = vec![f32::INFINITY; raw.len()];
+    let result = filter::smooth(&world, &points, &raw, &variance, false);
     let grid = filter::dilate(24, &points);
     let pixel = |x: usize| result[grid[5 * 24 + x]].x;
     assert!(((pixel(2) + pixel(3)) * 0.5 - 1.).abs() < 1e-5);
@@ -295,5 +296,5 @@ fn resolved_sky_step_survives_smoothing() {
     };
     let points = [point(0., 0), point(0.01, 1)];
     let raw = [Vec3::ZERO, Vec3::ONE];
-    assert_eq!(filter::smooth(&world, &points, &raw, &[0.; 2]), raw);
+    assert_eq!(filter::smooth(&world, &points, &raw, &[0.; 2], false), raw);
 }

@@ -26,6 +26,8 @@ struct Job {
     threads: usize,
     #[serde(default, rename = "fixedAtlas")]
     fixed: bool,
+    #[serde(default, rename = "zeroBuried")]
+    zero_buried: bool,
     #[serde(rename = "maxBounces")]
     bounces: Option<u8>,
 }
@@ -79,7 +81,7 @@ fn render(
             .zip(variance.par_chunks_mut(count))
             .zip(&points)
             .for_each(|((out, var), p)| world.trace_depth(*p, job.samples, out, var, bounces));
-        filter::smooth(&world, &points, &raw, &variance)
+        filter::smooth(&world, &points, &raw, &variance, job.zero_buried)
     });
     output(dir, size, count, &points, &values)
 }

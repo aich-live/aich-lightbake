@@ -27,6 +27,10 @@ fn model(role: &str) -> Value {
 }
 
 fn input(doc: &Value) -> Vec<u8> {
+    input_with_extra(doc, &[])
+}
+
+fn input_with_extra(doc: &Value, extra: &[f32]) -> Vec<u8> {
     let mut bin: Vec<_> = [0f32, 0., 0., 0., 0., 1., 1., 0., 0.]
         .into_iter()
         .flat_map(f32::to_le_bytes)
@@ -41,6 +45,7 @@ fn input(doc: &Value) -> Vec<u8> {
             .into_iter()
             .flat_map(f32::to_le_bytes),
     );
+    bin.extend(extra.iter().copied().flat_map(f32::to_le_bytes));
     Glb {
         header: Header {
             magic: *b"glTF",
@@ -59,17 +64,24 @@ fn run(doc: &Value, threads: usize) -> Result<Vec<Vec<u8>>> {
 }
 
 fn run_bounces(doc: &Value, threads: usize, depth: u8) -> Result<Vec<Vec<u8>>> {
+    render(&input(doc), threads, depth, None)
+}
+
+fn render(glb: &[u8], threads: usize, depth: u8, zero: Option<bool>) -> Result<Vec<Vec<u8>>> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!("lightbake-{}-{id}", std::process::id()));
     fs::create_dir(&dir)?;
-    let job = json!({"size":32,"samples":1024,"threads":threads,"fixedAtlas":true,"maxBounces":depth,
+    let mut job = json!({"size":32,"samples":1024,"threads":threads,"fixedAtlas":true,"maxBounces":depth,
         "groups":[{"kind":"sky","profile":[[-1,0],[0,0],[1,1]]},
                   {"kind":"sky","profile":[[0,1],[1,0]]},
                   {"kind":"sun","direction":[0,1,0]},
                   {"kind":"sun","direction":[-1,1,0],"indirectOnly":true}]});
+    if let Some(value) = zero {
+        job["zeroBuried"] = json!(value);
+    }
     fs::write(dir.join("job.json"), job.to_string())?;
-    fs::write(dir.join("input.glb"), input(doc))?;
+    fs::write(dir.join("input.glb"), glb)?;
     let result = bake(&dir).and_then(|_| {
         assert!(!dir.join("uv.bin").exists());
         (0..4)
@@ -86,6 +98,65 @@ fn run_bounces(doc: &Value, threads: usize, depth: u8) -> Result<Vec<Vec<u8>>> {
 fn pixel(bytes: &[u8], x: usize, y: usize) -> f32 {
     let i = 4 * (y * 32 + x);
     bytes[i] as f32 * 2f32.powi(bytes[i + 3] as i32 - 136)
+}
+
+// A closed box cuts column 19, whose centre is at x ~= 0.4375.
+// The next column is outside the box and within donor range.
+fn buried_patch(edge: f32) -> Vec<u8> {
+    let mut doc = model("blocker");
+    doc["nodes"][1]["translation"] = json!([0, 0, 0]);
+    doc["meshes"][1]["primitives"][0]["attributes"]["POSITION"] = json!(3);
+    let mut vertices = Vec::new();
+    for [a, b, c, d] in [
+        [0, 4, 6, 2],
+        [1, 3, 7, 5],
+        [0, 1, 5, 4],
+        [2, 6, 7, 3],
+        [0, 2, 3, 1],
+        [4, 5, 7, 6],
+    ] {
+        for i in [a, b, c, a, c, d] {
+            vertices.extend([
+                if i & 1 == 0 { -1. } else { edge },
+                if i & 2 == 0 { -0.1 } else { 0.1 },
+                if i & 4 == 0 { -1. } else { 2. },
+            ]);
+        }
+    }
+    doc["buffers"][0]["byteLength"] = json!(72 + 432);
+    let view = json!({"buffer":0,"byteOffset":72,"byteLength":432});
+    let positions = json!({"bufferView":3,"componentType":5126,"count":36,
+        "type":"VEC3","min":[-1,-0.1,-1],"max":[edge,0.1,2]});
+    doc["bufferViews"].as_array_mut().unwrap().push(view);
+    doc["accessors"].as_array_mut().unwrap().push(positions);
+    input_with_extra(&doc, &vertices)
+}
+
+#[test]
+fn buried_centres_are_zero_only_on_request() {
+    let glb = buried_patch(0.46);
+    let filled = render(&glb, 1, 0, None).unwrap();
+    let zero = render(&glb, 1, 0, Some(true)).unwrap();
+    for threads in [1, 2, 8] {
+        assert_eq!(filled, render(&glb, threads, 0, Some(false)).unwrap());
+        assert_eq!(zero, render(&glb, threads, 0, Some(true)).unwrap());
+    }
+    assert!((pixel(&filled[2], 19, 1) - 1. / std::f32::consts::PI).abs() < 0.002);
+    for (old, new) in filled.iter().zip(&zero) {
+        let i = 4 * (32 + 19);
+        assert_eq!(&new[i..i + 4], &[0; 4]);
+        assert_eq!(&old[i + 4..i + 12], &new[i + 4..i + 12]);
+    }
+}
+
+#[test]
+fn exposed_centre_keeps_partial_sky_and_direct_sun() {
+    // The box covers about 40% of [0.375, 0.5]. Its side also occludes some sky.
+    let glb = buried_patch(0.425);
+    let maps = render(&glb, 1, 0, Some(true)).unwrap();
+    let sky = pixel(&maps[0], 19, 1) + pixel(&maps[1], 19, 1);
+    assert!((0.25..0.65).contains(&sky), "{sky}");
+    assert!((pixel(&maps[2], 19, 1) - 1. / std::f32::consts::PI).abs() < 0.002);
 }
 
 #[test]

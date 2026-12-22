@@ -38,6 +38,11 @@ The following job preserves UVs and writes direct lighting to `0.hdr` and `1.hdr
   UVs must lie in the unit square. Triangle interiors cannot overlap, even below texel scale.
   Shared edges are allowed. Degenerate UV triangles have no coverage. No uv.bin is generated.
   By default a missing receiver set triggers packing of all receivers in traversal order.
+- `zeroBuried` defaults to `false`, preserving the CLI's donor fill for bilinear sampling.
+  Set it to `true` for consumers that treat lit texels as valid world-space samples.
+  All groups then write black wherever the filter would copy a nearby coplanar texel
+  across a single back-facing boundary. This local test does not classify solid interiors
+  without a donor. Covered texels keep their place during padding, so their padding is black too.
 - EXT_mesh_gpu_instancing applies local translation, rotation and scale beneath the node transform.
   Multiple placements sharing one primitive may block light. Give each receiving placement
   a separate primitive with unique UVs. Errors use zero-based node and primitive indices.
