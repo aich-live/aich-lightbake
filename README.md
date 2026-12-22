@@ -30,12 +30,12 @@ Geometry stays fixed. The bake does not model transparency or mirror reflections
 ## Performance
 
 <!-- #region performance -->
-On @@MACHINE@@, Node.js @@NODE@@ swept the clock in five-minute steps on one thread.
+On an Intel Core i3-8100B at 3.60 GHz (Linux x64), Node.js v24.21.0 swept the clock in five-minute steps on one thread.
 Medians cover 11 five-second batches after warm-up, excluding loading, GPU mixing and drawing.
 
 | Input | Median gain calculations/s | Median µs/calculation |
 | --- | ---: | ---: |
-| Living room, seven groups | @@GAINS_PER_SECOND@@ | @@US_PER_GAIN_SET@@ |
+| Living room, seven groups | 544,479 | 1.84 |
 
 For the [six-group study](https://github.com/aich-live/aich-lightbake/blob/main/docs/measurements.md),
 the native bake took 0.34 s at 256² with 16 samples per texel and 41.78 s at 1024² with 256 samples.
