@@ -87,7 +87,13 @@ fn contrast(delta: f32, variance: f32) -> f32 {
     libm::expf(-delta * delta / (8. * variance))
 }
 
-pub fn smooth(world: &World, p: &[Point], raw: &[Vec3], variance: &[f32]) -> Vec<Vec3> {
+pub fn smooth(
+    world: &World,
+    p: &[Point],
+    raw: &[Vec3],
+    variance: &[f32],
+    fill_buried: bool,
+) -> Vec<Vec3> {
     let mut ids: Vec<_> = (0..p.len()).collect();
     build(&mut ids, p, 0);
     let count = world.groups.len();
@@ -103,10 +109,7 @@ pub fn smooth(world: &World, p: &[Point], raw: &[Vec3], variance: &[f32]) -> Vec
             let mut best = [(0.24 * 0.24, usize::MAX); 16];
             query(&ids, p, 0, q.p, &mut best);
             let mut total = vec![0.; count];
-            for (d, j) in best {
-                if j == usize::MAX {
-                    break;
-                }
+            for (d, j) in best.into_iter().take_while(|&(_, j)| j != usize::MAX) {
                 let delta = p[j].p - q.p;
                 if q.n.dot(p[j].n) < 0.999 || delta.dot(q.n).abs() > 0.001 {
                     continue;
@@ -130,15 +133,19 @@ pub fn smooth(world: &World, p: &[Point], raw: &[Vec3], variance: &[f32]) -> Vec
             if taps < 5 && source.is_none() {
                 *source = donor(world, q, p, &ids);
             }
-            for (k, sum) in total.into_iter().enumerate() {
-                dst[k] = if sum > 0. {
-                    dst[k] / sum
-                } else {
-                    raw[i * count + k]
-                };
-            }
+            normalize(dst, total, &raw[i * count..]);
         });
-    extend(result, donors, count)
+    if fill_buried {
+        extend(result, donors, count)
+    } else {
+        result
+    }
+}
+
+fn normalize(dst: &mut [Vec3], total: Vec<f32>, raw: &[Vec3]) {
+    for (k, sum) in total.into_iter().enumerate() {
+        dst[k] = if sum > 0. { dst[k] / sum } else { raw[k] };
+    }
 }
 
 fn extend(result: Vec<Vec3>, donors: Vec<Option<usize>>, count: usize) -> Vec<Vec3> {

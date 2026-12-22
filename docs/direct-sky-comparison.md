@@ -1,5 +1,3 @@
-KB consulted: the Blender lightmap notes cover display failures. No matching direct-sky diagnosis.
-
 # Direct sky comparison on two architectural scenes
 
 The comparison uses the native baker at `355673d` and Cycles CPU 5.2.2 LTS. Both ran on the same

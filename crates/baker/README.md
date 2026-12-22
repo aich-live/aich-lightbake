@@ -38,6 +38,12 @@ The following job preserves UVs and writes direct lighting to `0.hdr` and `1.hdr
   UVs must lie in the unit square. Triangle interiors cannot overlap, even below texel scale.
   Shared edges are allowed. Degenerate UV triangles have no coverage. No uv.bin is generated.
   By default a missing receiver set triggers packing of all receivers in traversal order.
+- `fillBuried` defaults to `true`: a texel whose centre is buried in another solid takes the light of a
+  nearby coplanar texel, so bilinear sampling shows no dark seam. Set it to `false` for consumers that
+  treat lit texels as valid world-space samples. Each texel then
+  keeps its own filtered estimate. Fully covered texels are dark but can pick up some light from partly
+  exposed neighbours. A buried centre gets no primary sun. With a profiled sky or zero bounces, a texel
+  that is partly exposed gets the light of its exposed part.
 - EXT_mesh_gpu_instancing applies local translation, rotation and scale beneath the node transform.
   Multiple placements sharing one primitive may block light. Give each receiving placement
   a separate primitive with unique UVs. Errors use zero-based node and primitive indices.
@@ -45,3 +51,8 @@ The following job preserves UVs and writes direct lighting to `0.hdr` and `1.hdr
   linear radiance. Values interpolate linearly and clamp to the first and last samples.
   Omitting the profile gives unit radiance. All groups share the same paths.
   `maxBounces` defaults to four diffuse reflections after the receiver. Zero keeps direct light only.
+- For a white unit-irradiance sun with its primary contribution supplied at runtime,
+  use `{"kind":"sun","direction":[0.35,1.6,1],"indirectOnly":true}`.
+  The direction points toward the sun. This pass is black at zero bounces.
+  Omitting `indirectOnly` includes direct sun. Profiled skies receive both direct
+  and reflected light and use the clipped receiver footprint for shared paths.
