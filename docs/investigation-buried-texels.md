@@ -1,4 +1,6 @@
-KB consulted: No. Static review of the native baker only.
+# Buried and partly buried texels
+
+This is a static review of the native baker.
 
 ## Edge lighting
 
@@ -11,9 +13,8 @@ KB consulted: No. Static review of the native baker only.
   A single back-face crossing can select a donor. The reverse hit check rejects
   distinct entry and exit surfaces. Copying the donor after smoothing can replace
   even a completely dark estimate. `zeroBuried` clears exactly those destinations.
-- REFUTED — The hypothesis that padding overwrites covered edge values fails
-  because `dilate` only assigns empty
-  cells, which can still propagate a donor's value up to four steps.
+- REFUTED — Padding does not overwrite covered edge values. `dilate` only assigns empty cells.
+  A value copied from a donor can still spread up to four cells into that padding.
 - AMBIGUOUS — The residential comparisons do not isolate rays through gaps.
   Transport uses a different, step-dependent origin offset (0.00001 to 0.001).
   A gap or thin feature between those offsets can make the boundary probe and

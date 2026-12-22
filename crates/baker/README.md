@@ -43,6 +43,9 @@ The following job preserves UVs and writes direct lighting to `0.hdr` and `1.hdr
   All groups then write black wherever the filter would copy a nearby coplanar texel
   across a single back-facing boundary. This local test does not classify solid interiors
   without a donor. Covered texels keep their place during padding, so their padding is black too.
+  Use it with closed solids. The test probes 5 mm above the texel's centre, so it also clears texels
+  beside the back of a single sheet, in gaps narrower than 5 mm and where only the centre is buried.
+  Texels under covers thinner than 5 mm can stay lit.
 - EXT_mesh_gpu_instancing applies local translation, rotation and scale beneath the node transform.
   Multiple placements sharing one primitive may block light. Give each receiving placement
   a separate primitive with unique UVs. Errors use zero-based node and primitive indices.
