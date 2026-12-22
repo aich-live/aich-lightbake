@@ -1,5 +1,7 @@
 // Shared cosine paths estimate all diffuse passes in fixed sample order.
 // Point flux becomes intensity over a sphere, then Lambertian radiance.
+mod halton;
+
 use crate::{
     atlas::{Footprint, Point},
     bvh::Tree,
@@ -71,16 +73,37 @@ impl Stream {
         x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
         ((x ^ (x >> 31)) >> 40) as f32 / 16777216.
     }
-    fn direction(&mut self, n: Vec3, depth: u8, i: usize, width: usize) -> Vec3 {
+    fn direction(
+        &mut self,
+        sequence: Option<&halton::Sequence>,
+        n: Vec3,
+        depth: u8,
+        i: usize,
+        width: usize,
+    ) -> Vec3 {
+        if let Some(seq) = sequence.filter(|_| depth <= 4) {
+            return seq.direction(n, depth, i);
+        }
         if depth == 0 && i < width * width {
             self.cosine(n, i, width)
         } else {
             self.cosine(n, 0, 1)
         }
     }
+    fn survive(&mut self, w: &mut Vec3) -> bool {
+        let probability = w.max_element().min(0.9);
+        if self.next() >= probability {
+            return false;
+        }
+        *w /= probability;
+        true
+    }
     fn cosine(&mut self, n: Vec3, cell: usize, width: usize) -> Vec3 {
         let u = (self.next() + (cell % width) as f32) / width as f32;
         let angle = (self.next() + (cell / width) as f32) / width as f32;
+        Self::project(n, u, angle)
+    }
+    fn project(n: Vec3, u: f32, angle: f32) -> Vec3 {
         let (s, c) = libm::sincosf(TAU * angle);
         let axis = if n.x.abs() > 0.8 { Vec3::Y } else { Vec3::X };
         let x = n.cross(axis).normalize();
@@ -176,6 +199,7 @@ impl World<'_> {
             .iter()
             .any(|g| matches!(g, Group::Sky { profile } if !profile.0.is_empty()));
         let footprint = (bounces == 0 || profiled).then(|| Footprint::new(p, &self.scene.faces));
+        let sequence = (profiled && bounces > 0).then(|| halton::Sequence::new(p.index));
         let mut positions = Stream(!(p.index as u64));
         let start = p.p + p.n * eps;
         self.direct(start, p.n, Vec3::splat(samples as f32), out, true);
@@ -187,8 +211,10 @@ impl World<'_> {
             let mut n = p.n;
             let mut w = Vec3::ONE;
             for depth in 0..=bounces {
-                let r = rng.direction(n, depth, i, width);
-                let Some(hit) = self.tree.hit(&self.scene.faces, o, r, f32::INFINITY, false) else {
+                let r = rng.direction(sequence.as_ref(), n, depth, i, width);
+                let any_hit = sequence.is_some() && depth == bounces;
+                let hit = self.tree.hit(&self.scene.faces, o, r, f32::INFINITY, any_hit);
+                let Some(hit) = hit else {
                     self.escape(r.y, w, out, variance);
                     break;
                 };
@@ -203,12 +229,9 @@ impl World<'_> {
                 // Approximate the rough dielectric interface as a diffuse lobe.
                 // F0 at index 1.5 is 0.04, leaving 0.96 for base color.
                 w *= self.scene.albedo(hit.id, hit.u, hit.v) * 0.96 + Vec3::splat(0.04);
-                if depth >= 3 {
-                    let survive = w.max_element().min(0.9);
-                    if rng.next() >= survive {
-                        break;
-                    }
-                    w /= survive;
+                // Keep the last visibility ray at its actual throughput.
+                if depth >= 3 && !(profiled && depth + 1 == bounces) && !rng.survive(&mut w) {
+                    break;
                 }
                 self.direct(o, n, w, out, false);
             }

@@ -1,12 +1,15 @@
 """Run the native daylight comparison on the original split direct-sky passes.
 Arguments are the experiment root, a fresh output directory and the native executable.
+Optionally supply a baseline executable for two-thread timing.
 """
+import ast
 import hashlib
 import json
 from pathlib import Path
 import struct
 import subprocess
 import sys
+from time import perf_counter
 
 import numpy as np
 
@@ -60,8 +63,11 @@ def restore(source, prepared, output):
 def render(binary, folder, job, threads):
     job["threads"] = threads
     (folder / "job.json").write_text(json.dumps(job))
+    start = perf_counter()
     subprocess.run([binary, folder], check=True)
-    return [hashlib.sha256((folder / f"{i}.hdr").read_bytes()).hexdigest() for i in range(len(GROUPS))]
+    seconds = perf_counter() - start
+    hashes = [hashlib.sha256((folder / f"{i}.hdr").read_bytes()).hexdigest() for i in range(len(GROUPS))]
+    return hashes, seconds
 
 
 def merge(folder, owner, index):
@@ -76,29 +82,45 @@ def merge(folder, owner, index):
     dest.tofile(folder / (GROUPS[index] + ".f16"))
 
 
-def compare(work, folder, owner):
+def reference_times(log):
+    times = {}
+    if log.exists():
+        for line in log.read_text(errors="replace").splitlines():
+            name, _, record = line.partition(" ")
+            if name in GROUPS and record.startswith("{"):
+                times[name] = ast.literal_eval(record)["seconds"]
+    return times
+
+
+def compare(work, folder, owner, seconds):
     sys.path.insert(0, str(work / "lightbake-prep"))
     from compare import brightness
 
     reference = work / "daylight" / folder.name
+    times = reference_times(reference / "0" / "log")
     passed = 0
     for name in GROUPS:
         filename = name + ".f16"
         ref = brightness(reference / "0" / filename)
         mask = (owner >= 0) & (ref > 0)
 
-        def errors(path):
-            candidate = brightness(path / filename)
+        def errors(candidate):
             return np.percentile(abs(candidate[mask] - ref[mask]) / ref[mask], [50, 90]) * 100
 
-        bar = errors(reference / "1")
-        native = errors(folder)
+        bar = errors(brightness(reference / "1" / filename))
+        candidate = brightness(folder / filename)
+        native = errors(candidate)
+        covered = owner >= 0
+        ratio = candidate[covered].sum(dtype=float) / ref[covered].sum(dtype=float)
+        speed = f"{times[name] / seconds:.2f}x" if name in times else "unknown"
         passed += int(native[0] <= bar[0])
-        print(folder.name, name, mask.sum(), "seed1", bar, "native", native, flush=True)
+        print(folder.name, name, mask.sum(), "seed1", bar, "native", native,
+              "total ratio", round(ratio, 5), "Cycles / joint native", speed, flush=True)
     return passed
 
 
-def run(work, folder, binary):
+def run(work, folder, binary, baseline=None):
+    before = after = 0.
     original = work / "footprint-6173" / "final" / folder.name
     owner = np.load(original / "owner.npy").ravel()
     for n in range(owner.max() + 1):
@@ -109,17 +131,24 @@ def run(work, folder, binary):
         job = json.loads((base / "job.json").read_text())
         job["maxBounces"] = 4
         job["groups"].append(dict(kind="sun", direction=[0.35, 1.6, 1], indirectOnly=True))
-        hashes = render(binary, out, job, 2)
+        if baseline:
+            before += render(baseline, out, job, 2)[1]
+        hashes, seconds = render(binary, out, job, 2)
+        after += seconds
         print(folder.name, n, hashes, flush=True)
-        if hashes != render(binary, out, job, 1):
+        if hashes != render(binary, out, job, 1)[0]:
             raise RuntimeError("Thread-dependent HDR")
     for i in range(len(GROUPS)):
         merge(folder, owner, i)
-    return compare(work, folder, owner)
+    return compare(work, folder, owner, after), before, after
 
 
 if __name__ == "__main__":
-    root, output, executable = map(Path, sys.argv[1:])
-    total = sum(run(root, output / slug, executable) for slug in TEMPLATES)
+    root, output, executable, *baseline = map(Path, sys.argv[1:])
+    results = {slug: run(root, output / slug, executable, *baseline) for slug in TEMPLATES}
+    total = sum(row[0] for row in results.values())
     print("Passed", total, "of 6")
+    for slug, (_, before, after) in results.items():
+        print(slug, "native seconds (2 threads) before", round(before, 2) if baseline else "unknown",
+              "after", round(after, 2))
     sys.exit(int(total != 6))

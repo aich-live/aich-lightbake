@@ -6,7 +6,7 @@ use glam::Vec2;
 use scene::{Scene, Triangle};
 use std::f32::consts::PI;
 
-fn wall(x: f32) -> Triangle {
+pub(crate) fn wall(x: f32) -> Triangle {
     Triangle {
         p: [
             Vec3::new(x, -1., -1.),
