@@ -16,6 +16,33 @@ Bake diffuse lighting for static glTF scenes and mix sun, sky and lamps in three
 - Writes a GLB, a manifest and one Zstandard-compressed UASTC HDR 4×4 KTX2 atlas per group.
 - Verifies the assets and mixes them on the GPU. Try the [lighting examples](https://lightbake.aich.live/examples).
 
+## Why use it
+
+<!-- #region why -->
+- **Skip manual UV packing.** The baker packs missing lightmap UVs on the CPU.
+- **Dim lamps independently.** Each circuit has its own map, including light bounced off other surfaces.
+- **Move the sun between samples.** The two nearest directions share the sun gain by angular distance.
+- **Reuse the lightmap across views.** Moving the camera leaves the mix intact when gains stay the same.
+
+Geometry stays fixed. The bake does not model transparency or mirror reflections.
+<!-- #endregion why -->
+
+## Performance
+
+<!-- #region performance -->
+On @@MACHINE@@, Node.js @@NODE@@ swept the clock in five-minute steps on one thread.
+Medians cover 11 five-second batches after warm-up, excluding loading, GPU mixing and drawing.
+
+| Input | Median gain calculations/s | Median µs/calculation |
+| --- | ---: | ---: |
+| Living room, seven groups | @@GAINS_PER_SECOND@@ | @@US_PER_GAIN_SET@@ |
+
+For the [six-group study](https://github.com/aich-live/aich-lightbake/blob/main/docs/measurements.md),
+the native bake took 0.34 s at 256² with 16 samples per texel and 41.78 s at 1024² with 256 samples.
+The run used eight threads on an eight-CPU Linux machine under varying load.
+Wall times exclude compression, reference rendering and scoring.
+<!-- #endregion performance -->
+
 ## Install
 
 Run `npm install aich-lightbake three@0.187.0` with Node.js 22.18 or later.
@@ -249,7 +276,7 @@ or put it on PATH.
 Run `npm run site:dev` or `npm run site:build` for the docs, room images and live sun calculator.
 These require only Node and the installed dependencies. To embed the interactive WebGL room,
 set both binary overrides above and run `npm run site:room` before starting or building the site.
-This generates static assets in `site/public/room` without Blender. Regenerate them after viewer changes.
+Regenerate both rooms in `site/public/room` after viewer changes. Run `node bench/site.mjs` for gain timing.
 
 For [measurements], install Blender 4.3.2–5.2.x with Cycles and NumPy, then run
 `npx playwright install chromium --only-shell` and `npm run lab`. Run `npm run demo` to explore the result.

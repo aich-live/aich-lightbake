@@ -1,8 +1,26 @@
+<script setup>
+import LivingRoom from './LivingRoom.vue'
+</script>
+
 # aich-lightbake
 
-Bake diffuse light into a static glTF scene. Change the time of day and dim lamps in three.js.
+Bake diffuse light into a static glTF scene once, then change daylight and dim lamps in three.js.
 
-[Light the room](./examples.md) · [Read the guide](./guide.md) · [Changelog](./changelog.md)
+[Examples](./examples.md) · [Guide](./guide.md) · [API](./api.md) · [Changelog](./changelog.md)
+
+<LivingRoom />
+
+Move the clock past sunset to see where each lamp casts light on the sofa and rug.
+This 6 × 6 m living room uses three morning sun directions at the east window.
+The clock follows an illustrative daylight curve.
+
+## Why use it
+
+<!--@include: ../README.md#why-->
+
+## Performance
+
+<!--@include: ../README.md#performance-->
 
 ## Install
 
