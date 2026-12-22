@@ -213,7 +213,9 @@ impl World<'_> {
             for depth in 0..=bounces {
                 let r = rng.direction(sequence.as_ref(), n, depth, i, width);
                 let any_hit = sequence.is_some() && depth == bounces;
-                let hit = self.tree.hit(&self.scene.faces, o, r, f32::INFINITY, any_hit);
+                let hit = self
+                    .tree
+                    .hit(&self.scene.faces, o, r, f32::INFINITY, any_hit);
                 let Some(hit) = hit else {
                     self.escape(r.y, w, out, variance);
                     break;

@@ -67,8 +67,7 @@ const job = {
   threads,
 };
 if (process.argv.includes("--digest")) {
-  const workers = process.argv.includes("--two-threads") ? 2 : threads;
-  await verify(dir, job.groups, workers);
+  await verify(dir, job.groups, threads);
   process.exit(0);
 }
 const { parts } = collect(await new NodeIO().read(dir + "/room.glb"));

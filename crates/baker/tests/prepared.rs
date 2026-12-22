@@ -152,7 +152,8 @@ fn daylight_keeps_sky_and_excludes_primary_sun() {
     let mut doc = model("blocker");
     // Rotate the overhead patch into a vertical reflector facing the receiver.
     doc["nodes"][1]["translation"] = json!([0.5, 0, 0]);
-    doc["nodes"][1]["rotation"] = json!([0, 0, 0.70710678, 0.70710678]);
+    let half = std::f64::consts::FRAC_1_SQRT_2;
+    doc["nodes"][1]["rotation"] = json!([0, 0, half, half]);
     let direct = run(&doc, 1).unwrap();
     assert_eq!(pixel(&direct[3], 18, 2), 0.);
     let bounced = run_bounces(&doc, 1, 4).unwrap();
