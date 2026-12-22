@@ -92,7 +92,7 @@ pub fn smooth(
     p: &[Point],
     raw: &[Vec3],
     variance: &[f32],
-    zero_buried: bool,
+    fill_buried: bool,
 ) -> Vec<Vec3> {
     let mut ids: Vec<_> = (0..p.len()).collect();
     build(&mut ids, p, 0);
@@ -135,7 +135,11 @@ pub fn smooth(
             }
             normalize(dst, total, &raw[i * count..]);
         });
-    finish(result, donors, count, zero_buried)
+    if fill_buried {
+        extend(result, donors, count)
+    } else {
+        result
+    }
 }
 
 fn normalize(dst: &mut [Vec3], total: Vec<f32>, raw: &[Vec3]) {
@@ -144,20 +148,7 @@ fn normalize(dst: &mut [Vec3], total: Vec<f32>, raw: &[Vec3]) {
     }
 }
 
-fn finish(
-    mut result: Vec<Vec3>,
-    donors: Vec<Option<usize>>,
-    count: usize,
-    zero_buried: bool,
-) -> Vec<Vec3> {
-    if zero_buried {
-        for (dst, src) in result.chunks_mut(count).zip(donors) {
-            if src.is_some() {
-                dst.fill(Vec3::ZERO);
-            }
-        }
-        return result;
-    }
+fn extend(result: Vec<Vec3>, donors: Vec<Option<usize>>, count: usize) -> Vec<Vec3> {
     let mut extended = result.clone();
     for (dst, src) in extended.chunks_mut(count).zip(donors) {
         if let Some(i) = src {

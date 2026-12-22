@@ -3,8 +3,8 @@
 ## Unreleased
 
 - Bake indirect light for skies with a brightness profile, and suns without their direct part.
-- Add `zeroBuried` to prepared jobs. Texels buried in another solid stay black instead of taking a
-  neighbour's light. The default output does not change.
+- Add `fillBuried` to prepared jobs. When `false`, texels buried in another solid keep their own estimate
+  instead of a neighbour's light. The default output does not change.
 
 ## 0.1.2
 

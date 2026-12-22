@@ -67,7 +67,7 @@ fn run_bounces(doc: &Value, threads: usize, depth: u8) -> Result<Vec<Vec<u8>>> {
     render(&input(doc), threads, depth, None)
 }
 
-fn render(glb: &[u8], threads: usize, depth: u8, zero: Option<bool>) -> Result<Vec<Vec<u8>>> {
+fn render(glb: &[u8], threads: usize, depth: u8, fill: Option<bool>) -> Result<Vec<Vec<u8>>> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!("lightbake-{}-{id}", std::process::id()));
@@ -77,8 +77,8 @@ fn render(glb: &[u8], threads: usize, depth: u8, zero: Option<bool>) -> Result<V
                   {"kind":"sky","profile":[[0,1],[1,0]]},
                   {"kind":"sun","direction":[0,1,0]},
                   {"kind":"sun","direction":[-1,1,0],"indirectOnly":true}]});
-    if let Some(value) = zero {
-        job["zeroBuried"] = json!(value);
+    if let Some(value) = fill {
+        job["fillBuried"] = json!(value);
     }
     fs::write(dir.join("job.json"), job.to_string())?;
     fs::write(dir.join("input.glb"), glb)?;
@@ -133,19 +133,36 @@ fn buried_patch(edge: f32) -> Vec<u8> {
 }
 
 #[test]
-fn buried_centres_are_zero_only_on_request() {
+fn buried_centres_keep_their_own_light_on_request() {
     let glb = buried_patch(0.46);
     let filled = render(&glb, 1, 0, None).unwrap();
-    let zero = render(&glb, 1, 0, Some(true)).unwrap();
+    let own = render(&glb, 1, 0, Some(false)).unwrap();
     for threads in [1, 2, 8] {
-        assert_eq!(filled, render(&glb, threads, 0, Some(false)).unwrap());
-        assert_eq!(zero, render(&glb, threads, 0, Some(true)).unwrap());
+        assert_eq!(filled, render(&glb, threads, 0, Some(true)).unwrap());
+        assert_eq!(own, render(&glb, threads, 0, Some(false)).unwrap());
     }
+    // The sun is sampled from the buried centre, the sky from the exposed part of the texel.
     assert!((pixel(&filled[2], 19, 1) - 1. / std::f32::consts::PI).abs() < 0.002);
-    for (old, new) in filled.iter().zip(&zero) {
+    assert_eq!(pixel(&own[2], 19, 1), 0.);
+    let sky = |maps: &[Vec<u8>]| pixel(&maps[0], 19, 1) + pixel(&maps[1], 19, 1);
+    assert!(
+        sky(&own) > 0.05 && sky(&own) < 0.6 * sky(&filled),
+        "{} {}",
+        sky(&own),
+        sky(&filled)
+    );
+    for (old, new) in filled.iter().zip(&own) {
         let i = 4 * (32 + 19);
-        assert_eq!(&new[i..i + 4], &[0; 4]);
         assert_eq!(&old[i + 4..i + 12], &new[i + 4..i + 12]);
+    }
+}
+
+#[test]
+fn fully_buried_texels_stay_black_without_fill() {
+    // The box edge at x = 0.51 covers column 19 completely.
+    let own = render(&buried_patch(0.51), 1, 4, Some(false)).unwrap();
+    for map in &own {
+        assert_eq!(pixel(map, 19, 1), 0.);
     }
 }
 
@@ -153,7 +170,7 @@ fn buried_centres_are_zero_only_on_request() {
 fn exposed_centre_keeps_partial_sky_and_direct_sun() {
     // The box covers about 40% of [0.375, 0.5]. Its side also occludes some sky.
     let glb = buried_patch(0.425);
-    let maps = render(&glb, 1, 0, Some(true)).unwrap();
+    let maps = render(&glb, 1, 0, Some(false)).unwrap();
     let sky = pixel(&maps[0], 19, 1) + pixel(&maps[1], 19, 1);
     assert!((0.25..0.65).contains(&sky), "{sky}");
     assert!((pixel(&maps[2], 19, 1) - 1. / std::f32::consts::PI).abs() < 0.002);

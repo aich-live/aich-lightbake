@@ -12,7 +12,7 @@ This is a static review of the native baker.
 - CONFIRMED — `filter::boundary` tests a segment raised by 0.005 world units.
   A single back-face crossing can select a donor. The reverse hit check rejects
   distinct entry and exit surfaces. Copying the donor after smoothing can replace
-  even a completely dark estimate. `zeroBuried` clears exactly those destinations.
+  even a completely dark estimate. `fillBuried: false` skips that copy.
 - REFUTED — Padding does not overwrite covered edge values. `dilate` only assigns empty cells.
   A value copied from a donor can still spread up to four cells into that padding.
 - AMBIGUOUS — The residential comparisons do not isolate rays through gaps.
