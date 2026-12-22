@@ -40,8 +40,10 @@ The following job preserves UVs and writes direct lighting to `0.hdr` and `1.hdr
   By default a missing receiver set triggers packing of all receivers in traversal order.
 - `fillBuried` defaults to `true`: a texel whose centre is buried in another solid takes the light of a
   nearby coplanar texel, so bilinear sampling shows no dark seam. Set it to `false` for consumers that
-  treat lit texels as valid world-space samples. Each texel then keeps its own estimate: black when the
-  solid covers all of it, partly lit sky when a part is exposed, and no primary sun at a buried centre.
+  treat lit texels as valid world-space samples. Each texel then
+  keeps its own filtered estimate. Fully covered texels are dark but can pick up some light from partly
+  exposed neighbours. A buried centre gets no primary sun. With a profiled sky or zero bounces, a texel
+  that is partly exposed gets the light of its exposed part.
 - EXT_mesh_gpu_instancing applies local translation, rotation and scale beneath the node transform.
   Multiple placements sharing one primitive may block light. Give each receiving placement
   a separate primitive with unique UVs. Errors use zero-based node and primitive indices.
