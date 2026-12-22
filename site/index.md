@@ -24,7 +24,9 @@ The clock follows an illustrative daylight curve.
 
 ## Install
 
-Run `npm install aich-lightbake three@0.187.0` with Node.js 22.18 or later.
+Build the library and the native baker [from source](https://github.com/aich-live/aich-lightbake#install)
+with Node.js 22.18 or later and stable Rust. Prebuilt bakers are on
+[GitHub Releases](https://github.com/aich-live/aich-lightbake/releases).
 
 ## Set the sky gain
 

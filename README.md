@@ -45,8 +45,18 @@ Wall times exclude compression, reference rendering and scoring.
 
 ## Install
 
-Run `npm install aich-lightbake three@0.187.0` with Node.js 22.18 or later.
-Keep optional dependencies enabled for the native baker and Basis Universal v2_50 encoder.
+Build from source with Node.js 22.18 or later and stable Rust.
+
+```sh
+git clone https://github.com/aich-live/aich-lightbake
+cd aich-lightbake && npm ci && npm run build
+cargo build --locked --release
+export LIGHTBAKE_BINARY=$PWD/target/release/lightbake-native
+```
+
+Set `LIGHTBAKE_BASISU` to a Basis Universal v2_50 encoder with HDR and Zstandard support, or put it on PATH.
+Then run `node cli/main.mjs bake`. Prebuilt bakers for these systems are on
+[GitHub Releases](https://github.com/aich-live/aich-lightbake/releases). Use one with the source of its tag.
 
 | System | Architectures |
 | --- | --- |
