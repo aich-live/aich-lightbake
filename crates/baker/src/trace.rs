@@ -191,6 +191,30 @@ impl World<'_> {
             }
         }
     }
+    fn profiled(&self) -> bool {
+        self.groups
+            .iter()
+            .any(|g| matches!(g, Group::Sky { profile, .. } if !profile.0.is_empty()))
+    }
+
+    fn reflect(
+        &self,
+        origin: Vec3,
+        ray: Vec3,
+        hit: crate::bvh::Hit,
+        eps: f32,
+        w: Vec3,
+    ) -> (Vec3, Vec3, Vec3) {
+        let mut n = self.scene.faces[hit.id].n;
+        if n.dot(ray) > 0. {
+            n = -n;
+        }
+        let o = origin + ray * hit.d + n * eps;
+        // F0 at index 1.5 leaves 0.96 for diffuse base color.
+        let albedo = self.scene.albedo(hit.id, hit.u, hit.v) * 0.96 + Vec3::splat(0.04);
+        (o, n, w * albedo)
+    }
+
     pub fn trace_depth(
         &self,
         p: Point,
@@ -201,10 +225,7 @@ impl World<'_> {
     ) {
         let mut rng = Stream(p.index as u64);
         let eps = (p.step * 0.001).clamp(1e-5, 0.001);
-        let profiled = self
-            .groups
-            .iter()
-            .any(|g| matches!(g, Group::Sky { profile, .. } if !profile.0.is_empty()));
+        let profiled = self.profiled();
         let footprint = (bounces == 0 || profiled).then(|| Footprint::new(p, &self.scene.faces));
         let sequence = (profiled && bounces > 0).then(|| halton::Sequence::new(p.index));
         let mut positions = Stream(!(p.index as u64));
@@ -230,14 +251,7 @@ impl World<'_> {
                 if depth == bounces {
                     break;
                 }
-                n = self.scene.faces[hit.id].n;
-                if n.dot(r) > 0. {
-                    n = -n;
-                }
-                o = o + r * hit.d + n * eps;
-                // Approximate the rough dielectric interface as a diffuse lobe.
-                // F0 at index 1.5 is 0.04, leaving 0.96 for base color.
-                w *= self.scene.albedo(hit.id, hit.u, hit.v) * 0.96 + Vec3::splat(0.04);
+                (o, n, w) = self.reflect(o, r, hit, eps, w);
                 // Keep the last visibility ray at its actual throughput.
                 if depth >= 3 && !(profiled && depth + 1 == bounces) && !rng.survive(&mut w) {
                     break;

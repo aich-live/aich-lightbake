@@ -15,6 +15,7 @@ pub(crate) fn wall(x: f32) -> Triangle {
         ],
         n: Vec3::X,
         color: Vec3::ZERO,
+        probe: None,
         image: None,
         tex: [Vec2::ZERO; 3],
         uv: [Vec2::ZERO, Vec2::X, Vec2::Y],

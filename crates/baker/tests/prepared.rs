@@ -279,3 +279,6 @@ fn unknown_fields_name_the_offending_key() {
         assert!(err.to_string().contains(&format!("`{key}`")));
     }
 }
+
+#[path = "prepared/probes.rs"]
+mod probes;

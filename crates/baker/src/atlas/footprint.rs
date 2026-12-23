@@ -113,6 +113,7 @@ mod tests {
             uv: [Vec2::ZERO, Vec2::X, Vec2::Y],
             color: Vec3::ONE,
             tex: [Vec2::ZERO; 3],
+            probe: None,
             image: None,
         };
         let faces = [face];

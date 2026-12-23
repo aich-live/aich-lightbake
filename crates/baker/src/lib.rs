@@ -65,7 +65,10 @@ fn render(
             .collect();
         fs::write(dir.join("uv.bin"), uv)?;
     }
-    let points = atlas::raster(faces, size)?;
+    let mut points = atlas::raster(faces, size)?;
+    if faces.iter().any(|t| t.probe.is_some()) {
+        points.sort_by_key(|p| probe(p, faces));
+    }
     let world = World {
         tree: bvh::Tree::new(&scene.faces),
         scene,
@@ -75,22 +78,45 @@ fn render(
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(job.threads)
         .build()?;
-    let values = pool.install(|| {
-        let mut raw = vec![Vec3::ZERO; points.len() * count];
-        let mut variance = vec![0.; raw.len()];
-        raw.par_chunks_mut(count)
-            .zip(variance.par_chunks_mut(count))
-            .zip(&points)
-            .for_each(|((out, var), p)| world.trace_depth(*p, job.samples, out, var, bounces));
-        filter::smooth(
-            &world,
-            &points,
-            &raw,
-            &variance,
-            job.fill_buried.unwrap_or(true),
-        )
-    });
+    let values = pool.install(|| estimate(job, &world, &points, bounces));
     output(dir, size, count, &points, &values)
+}
+
+fn probe(p: &atlas::Point, faces: &[scene::Triangle]) -> Option<usize> {
+    p.owner.and_then(|(id, _)| faces[id].probe)
+}
+
+fn estimate(job: &Job, world: &World, points: &[atlas::Point], bounces: u8) -> Vec<Vec3> {
+    let count = job.groups.len();
+    let mut raw = vec![Vec3::ZERO; points.len() * count];
+    let mut variance = vec![0.; raw.len()];
+    raw.par_chunks_mut(count)
+        .zip(variance.par_chunks_mut(count))
+        .zip(points)
+        .for_each(|((out, var), p)| world.trace_depth(*p, job.samples, out, var, bounces));
+
+    let key = |p: &atlas::Point| probe(p, &world.scene.faces);
+    let split = points.partition_point(|p| key(p).is_none());
+    let mut values = filter::smooth(
+        world,
+        &points[..split],
+        &raw[..split * count],
+        &variance[..split * count],
+        job.fill_buried.unwrap_or(true),
+    );
+    for quad in points[split..].chunk_by(|a, b| key(a) == key(b)) {
+        let len = quad.len() * count;
+        let samples = &raw[values.len()..values.len() + len];
+        let mut mean = vec![Vec3::ZERO; count];
+        for (i, v) in samples.iter().enumerate() {
+            mean[i % count] += *v;
+        }
+        for v in &mut mean {
+            *v /= quad.len() as f32;
+        }
+        values.extend(mean.iter().copied().cycle().take(len));
+    }
+    values
 }
 
 fn output(

@@ -20,7 +20,12 @@ pub struct Hit {
 impl Tree {
     pub fn new(faces: &[Triangle]) -> Self {
         let mut tree = Self(vec![]);
-        tree.build(faces, &mut (0..faces.len()).collect::<Vec<_>>());
+        let mut ids: Vec<_> = (0..faces.len())
+            .filter(|&i| faces[i].probe.is_none())
+            .collect();
+        if !ids.is_empty() {
+            tree.build(faces, &mut ids);
+        }
         tree
     }
     fn build(&mut self, f: &[Triangle], ids: &mut [usize]) {

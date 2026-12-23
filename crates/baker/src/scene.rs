@@ -8,6 +8,7 @@ use serde_json::Value;
 use std::collections::HashSet;
 
 pub struct Triangle {
+    pub probe: Option<usize>,
     pub p: [Vec3; 3],
     pub n: Vec3,
     pub uv: [Vec2; 3],
@@ -79,21 +80,61 @@ pub fn load(bytes: &[u8], fixed: bool) -> Result<(Scene, usize)> {
     Ok((scene, receivers))
 }
 
-fn role(json: &Value, raw: &Value, key: (usize, usize)) -> Result<Option<bool>> {
+#[derive(PartialEq)]
+enum Role {
+    Receiver,
+    Probe,
+    Blocker,
+}
+
+fn role(json: &Value, raw: &Value, key: (usize, usize)) -> Result<Option<Role>> {
     let src = &json["meshes"][key.0]["primitives"][key.1];
     let role = src["extras"]
         .get("lightbakeRole")
         .or_else(|| raw["extras"].get("lightbakeRole"));
     let receiver = match role.map(Value::as_str) {
-        None | Some(Some("receiver")) => true,
+        None | Some(Some("receiver")) => Role::Receiver,
+        Some(Some("probe")) => Role::Probe,
         Some(Some("pass-through")) => return Ok(None),
-        Some(Some("blocker")) => false,
+        Some(Some("blocker")) => Role::Blocker,
         _ => return Err("Invalid lightbakeRole".into()),
     };
     Ok(Some(receiver))
 }
 
+fn mark_probes(faces: &mut [Triangle], start: usize) -> Result<()> {
+    if faces.len() % 2 != 0 {
+        return Err("Expected two triangles per probe quad".into());
+    }
+    for (i, face) in faces.iter_mut().enumerate() {
+        face.probe = Some(start + i / 2 * 2);
+    }
+    Ok(())
+}
+
 impl Loader<'_> {
+    fn finish(
+        &mut self,
+        scene: &mut Scene,
+        owner: (usize, usize),
+        receiver: bool,
+        start: usize,
+    ) -> Result<()> {
+        if !receiver {
+            self.blockers.extend(scene.faces.drain(start..));
+        } else if self.fixed {
+            if scene.pack {
+                return Err(format!(
+                    "Missing TEXCOORD_1 at node {} primitive {}",
+                    owner.0, owner.1
+                )
+                .into());
+            }
+            self.owners.resize(scene.faces.len(), owner);
+        }
+        Ok(())
+    }
+
     fn visit(&mut self, scene: &mut Scene, node: Node, parent: Mat4) -> Result<()> {
         let world = parent * Mat4::from_cols_array_2d(&node.transform().matrix());
         let raw = &self.json["nodes"][node.index()];
@@ -101,9 +142,10 @@ impl Loader<'_> {
         if let Some(mesh) = node.mesh() {
             for prim in mesh.primitives() {
                 let key = (mesh.index(), prim.index());
-                let Some(receiver) = role(&self.json, raw, key)? else {
+                let Some(role) = role(&self.json, raw, key)? else {
                     continue;
                 };
+                let receiver = role != Role::Blocker;
                 let owner = (node.index(), key.1);
                 if receiver && (copies.len() > 1 || !self.seen.insert(key)) {
                     return Err(format!(
@@ -120,18 +162,10 @@ impl Loader<'_> {
                         scene.append(prim.clone(), world * *m, self.data, receiver)?;
                     }
                 }
-                if !receiver {
-                    self.blockers.extend(scene.faces.drain(start..));
-                } else if self.fixed {
-                    if scene.pack {
-                        return Err(format!(
-                            "Missing TEXCOORD_1 at node {} primitive {}",
-                            owner.0, owner.1
-                        )
-                        .into());
-                    }
-                    self.owners.resize(scene.faces.len(), owner);
+                if role == Role::Probe {
+                    mark_probes(&mut scene.faces[start..], start)?;
                 }
+                self.finish(scene, owner, receiver, start)?;
             }
         } else if !copies.is_empty() {
             return Err("Instancing requires a mesh".into());
@@ -182,6 +216,7 @@ impl Scene {
             let attr =
                 |a: &Option<Vec<Vec2>>| corners.map(|j| a.as_ref().map_or(Vec2::ZERO, |v| v[j]));
             self.faces.push(Triangle {
+                probe: None,
                 p,
                 n,
                 uv: attr(&uv),
@@ -253,3 +288,6 @@ fn triangle_indices(
     }
     Ok(ids)
 }
+
+#[cfg(test)]
+mod tests;

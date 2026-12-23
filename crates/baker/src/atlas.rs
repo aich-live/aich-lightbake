@@ -19,7 +19,9 @@ fn charts(f: &mut [Triangle]) -> Vec<Chart> {
         let [a, b, c] = f[i].p;
         let n = f[i].n;
         let pair = f.get(i + 1).is_some_and(|t| {
-            t.n.dot(n) > 0.999999 && t.p.iter().filter(|p| f[i].p.contains(p)).count() == 2
+            t.probe == f[i].probe
+                && t.n.dot(n) > 0.999999
+                && t.p.iter().filter(|p| f[i].p.contains(p)).count() == 2
         });
         let range = i..i + 1 + usize::from(pair);
         let edges = [b - a, c - b, a - c];
