@@ -1,6 +1,6 @@
 {
   "name": "aich-lightbake",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Bake static diffuse lighting for three.js and mix light groups at runtime",
   "homepage": "https://lightbake.aich.live",
   "license": "MIT OR Apache-2.0",
@@ -54,11 +54,11 @@
     "prettier": "^3.6.0"
   },
   "optionalDependencies": {
-    "aich-lightbake-darwin-arm64": "0.1.2",
-    "aich-lightbake-darwin-x64": "0.1.2",
-    "aich-lightbake-linux-x64-glibc": "0.1.2",
-    "aich-lightbake-linux-x64-musl": "0.1.2",
-    "aich-lightbake-linux-arm64-glibc": "0.1.2",
-    "aich-lightbake-win32-x64": "0.1.2"
+    "aich-lightbake-darwin-arm64": "0.2.0",
+    "aich-lightbake-darwin-x64": "0.2.0",
+    "aich-lightbake-linux-x64-glibc": "0.2.0",
+    "aich-lightbake-linux-x64-musl": "0.2.0",
+    "aich-lightbake-linux-arm64-glibc": "0.2.0",
+    "aich-lightbake-win32-x64": "0.2.0"
   }
 }

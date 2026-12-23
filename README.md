@@ -8,12 +8,20 @@ Bake diffuse lighting for static glTF scenes and mix sun, sky and lamps in three
 
 [ci]: https://github.com/aich-live/aich-lightbake/actions/workflows/ci.yml
 
+[![Living room lit by baked morning sun, with lamp and time controls](https://raw.githubusercontent.com/aich-live/aich-lightbake/main/docs/demo.webp)](https://lightbake.aich.live)
+
+**[Live demo](https://lightbake.aich.live)** · [Guide](https://lightbake.aich.live/guide) · [Examples](https://lightbake.aich.live/examples) · [API](https://lightbake.aich.live/api) · [Validation](https://lightbake.aich.live/validation)
+
+**Speed:** 544,479 lighting updates per second for seven light groups on one thread. [Conditions and more figures](#performance)
+
 ## What it does
 
 - Reads glTF 2.0 triangles in metres with Y up. Packs missing lightmap UVs on the CPU.
 - Traces shared diffuse paths with cosine sampling and next-event estimation ([PBRT], 4th ed., 2023,
   chapters 8, 12 and 13). Each group stores its lighting without the receiver colour.
 - Writes a GLB, a manifest and one Zstandard-compressed UASTC HDR 4×4 KTX2 atlas per group.
+- Accepts [prepared jobs] in the native executable, with fixed atlases, sky brightness profiles,
+  indirect-only suns, furniture probes and a world-space filter.
 - Verifies the assets and mixes them on the GPU. Try the [lighting examples](https://lightbake.aich.live/examples).
 
 ## Why use it
@@ -268,6 +276,7 @@ These scores describe one lighting state.
 - Freeze deformation and unpack compressed meshes first. Lines, points, skinning and morphs are unsupported.
 - Use opaque diffuse surfaces. Transport ignores transparency, emission, metal reflections and normal maps.
 - Existing UVs need a shared padded atlas. Small charts lose detail. Sparse sun samples crossfade shadows.
+- The optional world-space filter of [prepared jobs] blends parallel surfaces less than 2 cm apart.
 <!-- #endregion limits -->
 
 ## Determinism and platforms
@@ -304,6 +313,7 @@ Platform packages carry Basis Universal and Zstandard notices under `licenses/ba
 [native tests]: https://github.com/aich-live/aich-lightbake/tree/main/crates/baker
 [Cycles calibration]: https://github.com/aich-live/aich-lightbake/blob/main/lab/lamp.py
 [measurements]: https://github.com/aich-live/aich-lightbake/blob/main/docs/measurements.md
+[prepared jobs]: https://github.com/aich-live/aich-lightbake/blob/main/crates/baker/README.md#prepared-scene-jobs
 [digest fixture]: https://github.com/aich-live/aich-lightbake/blob/main/lab/digest.mjs
 [provenance]: https://github.com/aich-live/aich-lightbake/blob/main/PROVENANCE.md
 <!-- #endregion sources -->

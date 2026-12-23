@@ -80,10 +80,19 @@ centres, lifted 2 cm along the first normal, must clear receivers and blockers.
 A face too small to cover a texel centre keeps the samples of its clipped texels.
 
 Texels inside another solid then take the values of the nearest texel outside every solid
-on their plane, or on any face if their plane has none nearby, whatever `fillBuried` says. Bilinear sampling would otherwise show them as a
-dark line along the joint. A texel is inside if three of five lines through it leave a solid
-at both ends. An unlit texel is also inside if one of five rays reaches the back of a face
-first. Solids need outward normals, and single sheets hide nothing that has light.
+on their plane, or on any face if their plane has none nearby, whatever `fillBuried` says.
+Bilinear sampling would otherwise show them as a dark line along the joint. A texel is inside
+if three of five lines through it leave a solid at both ends. An unlit texel is also inside if
+one of five rays reaches the back of a face first. Solids need outward normals, and single sheets hide nothing that has light.
 
 The baker grows an eight-texel margin after this pass. Omitting `worldFilter`
 keeps the four-texel margin.
+
+Two limits apply to `worldFilter`:
+
+- Parallel surfaces closer than 2 cm count as one plane. A picture, rug or cabinet door a few
+  millimetres off a larger surface blends with it: it can turn 10 to 30 % darker, with a dark halo around it.
+- The fill for hidden texels has no distance limit when their own plane has no open texel.
+  An unlit sealed room containing a single-sheet mesh can take light from outside it.
+
+Omit `worldFilter` and raise `samples` where these cases matter.

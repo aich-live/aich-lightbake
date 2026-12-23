@@ -2,7 +2,7 @@
 # Serial CPU reference sweep. Refuse to replace an earlier render.
 set -euo pipefail
 git rev-parse HEAD
-work=$HOME/rattle-work
+work=${LAB_WORK:?set LAB_WORK to the experiment root}
 install=$HOME/blender-5.2.2
 export LD_LIBRARY_PATH=$install/deps/usr/lib/x86_64-linux-gnu
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1

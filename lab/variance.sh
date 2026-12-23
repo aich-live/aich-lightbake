@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Compare the native baker against the fixed daylight renders on ucloud-bkk.
+# Compare the native baker against the fixed daylight renders.
 # Usage: variance.sh <prepared fixture directory holding input.glb and job.json>
 set -euo pipefail
 fixture=$1
-work=$HOME/rattle-work
+work=${LAB_WORK:?set LAB_WORK to the experiment root}
 python=$HOME/blender-5.2.2/5.2/python/bin/python3.13
 out=$(mktemp -d "$work/variance.XXXXXXXX")
 echo "Output $out"
