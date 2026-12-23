@@ -113,28 +113,6 @@ fn mark_probes(faces: &mut [Triangle], start: usize) -> Result<()> {
 }
 
 impl Loader<'_> {
-    fn finish(
-        &mut self,
-        scene: &mut Scene,
-        owner: (usize, usize),
-        receiver: bool,
-        start: usize,
-    ) -> Result<()> {
-        if !receiver {
-            self.blockers.extend(scene.faces.drain(start..));
-        } else if self.fixed {
-            if scene.pack {
-                return Err(format!(
-                    "Missing TEXCOORD_1 at node {} primitive {}",
-                    owner.0, owner.1
-                )
-                .into());
-            }
-            self.owners.resize(scene.faces.len(), owner);
-        }
-        Ok(())
-    }
-
     fn visit(&mut self, scene: &mut Scene, node: Node, parent: Mat4) -> Result<()> {
         let world = parent * Mat4::from_cols_array_2d(&node.transform().matrix());
         let raw = &self.json["nodes"][node.index()];
@@ -165,7 +143,18 @@ impl Loader<'_> {
                 if role == Role::Probe {
                     mark_probes(&mut scene.faces[start..], start)?;
                 }
-                self.finish(scene, owner, receiver, start)?;
+                if !receiver {
+                    self.blockers.extend(scene.faces.drain(start..));
+                } else if self.fixed {
+                    if scene.pack {
+                        return Err(format!(
+                            "Missing TEXCOORD_1 at node {} primitive {}",
+                            owner.0, owner.1
+                        )
+                        .into());
+                    }
+                    self.owners.resize(scene.faces.len(), owner);
+                }
             }
         } else if !copies.is_empty() {
             return Err("Instancing requires a mesh".into());
