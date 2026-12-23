@@ -4,14 +4,30 @@ use crate::{atlas::Point, trace::World};
 use glam::Vec3;
 use rayon::prelude::*;
 
-// A ray that meets the inside of a face first left from within a solid. One is enough
-// for an unlit texel: coincident faces let the other rays escape along the joint.
-fn enclosed(world: &World, q: &Point) -> bool {
+// Directions off the axes of typical models, so that lines rarely run along an edge.
+const LINES: [Vec3; 5] = [
+    Vec3::new(1., 0.13, 0.37),
+    Vec3::new(-0.41, 0.17, 1.),
+    Vec3::new(0.73, -0.11, -0.79),
+    Vec3::new(0.5, 1., 0.3),
+    Vec3::new(-0.3, 1., -0.62),
+];
+
+// A point lies within a solid if most lines leave one at both ends. Single sheets
+// such as curtains cannot satisfy that.
+fn enclosed(world: &World, origin: Vec3) -> bool {
+    let depth = |ray| world.tree.depth(&world.scene.faces, origin, ray);
+    let votes = LINES.iter().filter(|&&r| depth(r) > 0 && depth(-r) > 0);
+    votes.count() > LINES.len() / 2
+}
+
+// Coincident faces can hide a solid from the count. For a texel without light one ray
+// that reaches the inside of a face first is enough.
+fn behind(world: &World, q: &Point, origin: Vec3) -> bool {
     let axis = if q.n.x.abs() > 0.8 { Vec3::Y } else { Vec3::X };
     let x = q.n.cross(axis).normalize();
     let y = q.n.cross(x);
     let faces = &world.scene.faces;
-    let origin = q.p + q.n * 0.0005;
     [Vec3::ZERO, x, -x, y, -y].into_iter().any(|tilt| {
         let ray = (q.n + tilt).normalize();
         let hit = world.tree.hit(faces, origin, ray, f32::INFINITY, false);
@@ -19,20 +35,18 @@ fn enclosed(world: &World, q: &Point) -> bool {
     })
 }
 
-// The nearest texels on the plane decide by majority whether the joint is lit, so that
-// a dark room does not take light from behind its walls.
-fn donor(ids: &[usize], points: &[Point], lit: &[bool], q: &Point) -> Option<usize> {
+fn hidden(world: &World, q: &Point, lit: bool) -> bool {
+    let origin = q.p + q.n * 0.0005;
+    q.n != Vec3::ZERO && (enclosed(world, origin) || !lit && behind(world, q, origin))
+}
+
+fn donor(ids: &[usize], points: &[Point], q: &Point) -> Option<usize> {
     let mut near = [(f32::INFINITY, usize::MAX); 32];
     super::query(ids, points, 0, q.p, &mut near);
-    let plane: Vec<_> = near
-        .iter()
-        .map(|&(_, j)| j)
+    near.into_iter()
+        .map(|(_, j)| j)
         .take_while(|&j| j != usize::MAX)
-        .filter(|&j| points[j].n.dot(q.n) > 0.9 && (points[j].p - q.p).dot(q.n).abs() < 0.02)
-        .take(16)
-        .collect();
-    let bright = 2 * plane.iter().filter(|&&j| lit[j]).count() > plane.len();
-    plane.into_iter().find(|&j| lit[j] == bright)
+        .find(|&j| points[j].n.dot(q.n) > 0.9 && (points[j].p - q.p).dot(q.n).abs() < 0.02)
 }
 
 pub fn fill(world: &World, points: &[Point], lit: &[bool], values: &mut [Vec3]) {
@@ -40,7 +54,7 @@ pub fn fill(world: &World, points: &[Point], lit: &[bool], values: &mut [Vec3]) 
     let hidden: Vec<bool> = points
         .par_iter()
         .zip(lit)
-        .map(|(q, lit)| !lit && q.n != Vec3::ZERO && enclosed(world, q))
+        .map(|(q, &lit)| hidden(world, q, lit))
         .collect();
     let mut ids: Vec<_> = (0..points.len())
         .filter(|&i| points[i].n != Vec3::ZERO && !hidden[i])
@@ -49,7 +63,7 @@ pub fn fill(world: &World, points: &[Point], lit: &[bool], values: &mut [Vec3]) 
     let donors: Vec<_> = (0..points.len())
         .into_par_iter()
         .filter(|&i| hidden[i])
-        .filter_map(|i| Some((i, donor(&ids, points, lit, &points[i])?)))
+        .filter_map(|i| Some((i, donor(&ids, points, &points[i])?)))
         .collect();
     // A donor is never hidden, so the order of the copies does not matter.
     for (i, j) in donors {
@@ -79,9 +93,9 @@ mod tests {
     }
 
     // The first texel lies in the shell, the others outside it on the same plane.
-    fn run(outward: bool, lit: [bool; 5]) -> Vec3 {
+    fn run(faces: Vec<Triangle>, lit: bool) -> Vec3 {
         let scene = Scene {
-            faces: shell(outward),
+            faces,
             images: vec![],
             pack: false,
         };
@@ -90,31 +104,39 @@ mod tests {
             scene: &scene,
             groups: &[serde_json::from_str(r#"{"kind":"sky"}"#).unwrap()],
         };
-        let points = [0., 40., 50., 60., 70.].map(|y| Point {
+        let points = [0., 40., 50.].map(|y| Point {
             p: Vec3::Y * y,
             n: Vec3::X,
             step: 0.01,
             index: 0,
             owner: None,
         });
-        let mut values = [0., 1., 2., 3., 4.].map(Vec3::splat);
-        fill(&world, &points, &lit, &mut values);
-        assert_eq!(values[1..], [1., 2., 3., 4.].map(Vec3::splat));
+        let mut values = [0., 1., 2.].map(Vec3::splat);
+        fill(&world, &points, &[lit, false, true], &mut values);
+        assert_eq!(values[1..], [1., 2.].map(Vec3::splat));
         values[0]
     }
 
     #[test]
-    fn a_joint_takes_the_nearest_value_of_the_majority_on_its_plane() {
-        assert_eq!(run(true, [false, false, true, true, true]), Vec3::splat(2.));
-        assert_eq!(
-            run(true, [false, true, false, false, false]),
-            Vec3::splat(2.)
-        );
+    fn a_texel_in_a_solid_takes_the_nearest_value_outside() {
+        assert_eq!(run(shell(true), false), Vec3::ONE);
+        assert_eq!(run(shell(true), true), Vec3::ONE);
     }
 
     #[test]
-    fn lit_texels_and_dark_rooms_keep_their_values() {
-        assert_eq!(run(true, [true; 5]), Vec3::ZERO);
-        assert_eq!(run(false, [false, true, true, true, true]), Vec3::ZERO);
+    fn a_smaller_solid_ahead_does_not_hide_the_one_around() {
+        let mut faces = shell(true);
+        for mut face in shell(true) {
+            face.p = face.p.map(|p| p * 0.05 + Vec3::X * 0.7);
+            faces.push(face);
+        }
+        assert_eq!(run(faces, true), Vec3::ONE);
+    }
+
+    #[test]
+    fn rooms_and_single_sheets_hide_nothing() {
+        assert_eq!(run(shell(false), true), Vec3::ZERO);
+        assert_eq!(run(shell(false), false), Vec3::ZERO);
+        assert_eq!(run(vec![wall(0.5)], true), Vec3::ZERO);
     }
 }

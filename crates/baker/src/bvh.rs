@@ -60,8 +60,45 @@ impl Tree {
         mut limit: f32,
         shadow: bool,
     ) -> Option<Hit> {
-        let inv = r.recip().clamp(Vec3::splat(-1e30), Vec3::splat(1e30));
         let mut result = None;
+        self.walk(f, o, r, limit, |hit| {
+            if hit.d > 1e-6 && hit.d < limit {
+                limit = hit.d;
+                result = Some(hit);
+                if shadow {
+                    return None;
+                }
+            }
+            Some(limit)
+        });
+        result
+    }
+
+    // Solids that a ray leaves minus solids that it enters. For closed solids with
+    // outward normals this is the number of solids around the origin.
+    pub fn depth(&self, f: &[Triangle], o: Vec3, r: Vec3) -> i32 {
+        let mut depth = 0;
+        self.walk(f, o, r, f32::INFINITY, |hit| {
+            if hit.d > 0. {
+                depth += if f[hit.id].n.dot(r) > 0. { 1 } else { -1 };
+            }
+            Some(f32::INFINITY)
+        });
+        depth
+    }
+
+    // Visit every face the line crosses in boxes nearer than the limit. The visitor
+    // returns the next limit, or None to stop.
+    #[inline(always)]
+    fn walk(
+        &self,
+        f: &[Triangle],
+        o: Vec3,
+        r: Vec3,
+        mut limit: f32,
+        mut visit: impl FnMut(Hit) -> Option<f32>,
+    ) {
+        let inv = r.recip().clamp(Vec3::splat(-1e30), Vec3::splat(1e30));
         let mut i = 0;
         while i < self.0.len() {
             let node = &self.0[i];
@@ -87,16 +124,14 @@ impl Tree {
             }
             let q = s.cross(e);
             let v = r.dot(q) / det;
-            let d = (z - x).dot(q) / det;
-            if v >= 0. && u + v <= 1. && d > 1e-6 && d < limit {
-                result = Some(Hit { id, d, u, v });
-                if shadow {
-                    break;
+            if v >= 0. && u + v <= 1. {
+                let d = (z - x).dot(q) / det;
+                match visit(Hit { id, d, u, v }) {
+                    Some(next) => limit = next,
+                    None => return,
                 }
-                limit = d;
             }
         }
-        result
     }
 }
 

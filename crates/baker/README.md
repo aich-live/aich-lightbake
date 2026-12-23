@@ -79,11 +79,11 @@ Face normals must have a dot product above 0.9. The second centre must be less t
 centres, lifted 2 cm along the first normal, must clear receivers and blockers.
 A face too small to cover a texel centre keeps the samples of its clipped texels.
 
-An unlit texel then counts as inside another solid if one of five rays from it reaches
-the back of a face first. It takes the values of the nearest texel outside every solid on
-its plane, whatever `fillBuried` says. Most of the nearest 16 texels on that plane decide
-whether the source is a lit one, so a joint in a dark room stays dark. This step needs
-solids with outward normals.
+Texels inside another solid then take the values of the nearest texel outside every solid
+on their plane, whatever `fillBuried` says. Bilinear sampling would otherwise show them as a
+dark line along the joint. A texel is inside if three of five lines through it leave a solid
+at both ends. An unlit texel is also inside if one of five rays reaches the back of a face
+first. Solids need outward normals, and single sheets hide nothing that has light.
 
 The baker grows an eight-texel margin after this pass. Omitting `worldFilter`
 keeps the four-texel margin.
