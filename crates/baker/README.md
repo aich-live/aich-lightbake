@@ -31,9 +31,16 @@ The following job preserves UVs and writes direct lighting to `0.hdr` and `1.hdr
 }
 ```
 
+Unknown fields in the job, a group or `worldFilter` cause an error naming the field.
+Each group may include an `id` string. The group order sets the output file numbers.
+
 - Set `extras.lightbakeRole` on a mesh node or primitive. The primitive takes precedence.
   A `receiver` (default) gets atlas space and participates in transport. A `blocker`
   participates in shadows and diffuse bounces only. A `pass-through` surface is omitted.
+- A `probe` receives light and uses the same atlas rules as a receiver. Each consecutive
+  pair of triangles in the primitive forms one quad. Rays pass through it without
+  reflecting. Every covered texel gets the mean of that quad's raw samples for each
+  group. Neither smoothing pass reads or writes probe lighting.
 - `fixedAtlas` requires TEXCOORD_1 on each receiver (float or normalized unsigned byte/short).
   UVs must lie in the unit square. Triangle interiors cannot overlap, even below texel scale.
   Shared edges are allowed. Degenerate UV triangles have no coverage. No uv.bin is generated.
@@ -56,3 +63,20 @@ The following job preserves UVs and writes direct lighting to `0.hdr` and `1.hdr
   The direction points toward the sun. This pass is black at zero bounces.
   Omitting `indirectOnly` includes direct sun. Profiled skies receive both direct
   and reflected light and use the clipped receiver footprint for shared paths.
+
+## World-space filtering
+
+Add `"worldFilter": {"radius": 0.3}` to the job to filter each group after smoothing.
+The radius is a positive distance in metres. The filter uses texel centres across UV
+charts. It averages lit neighbours closer than the radius with a Gaussian whose
+standard deviation is half the radius. A lit texel has a self-weight of one.
+
+The sum of raw sky RGB values must be positive for a texel to count as lit.
+Without sky groups the sum includes all groups. An unlit texel can receive light
+from neighbours but contributes none. With no eligible neighbours it keeps its value.
+
+Face normals must have a dot product above 0.9. The second centre must be less than
+2 cm from the plane of the first, in atlas index order. For two lit centres, the
+segment lifted 2 cm along the first normal must clear receivers and blockers.
+The baker grows an eight-texel margin after this pass. Omitting `worldFilter`
+keeps the four-texel margin.

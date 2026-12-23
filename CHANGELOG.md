@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Report unknown fields by name in prepared jobs and light groups.
+- Bake invisible `probe` quads with one mean light value per quad and group.
+- Add optional `worldFilter` to prepared jobs. It averages nearby coplanar samples after smoothing
+  and grows the atlas margin to eight texels.
+
 - Bake indirect light for skies with a brightness profile, and suns without their direct part.
 - Add `fillBuried` to prepared jobs. When `false`, texels buried in another solid keep their own estimate
   instead of a neighbour's light. The default output does not change.
