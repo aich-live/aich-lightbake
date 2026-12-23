@@ -103,7 +103,7 @@ fn role(json: &Value, raw: &Value, key: (usize, usize)) -> Result<Option<Role>> 
 }
 
 fn mark_probes(faces: &mut [Triangle], start: usize) -> Result<()> {
-    if faces.len() % 2 != 0 {
+    if !faces.len().is_multiple_of(2) {
         return Err("Expected two triangles per probe quad".into());
     }
     for (i, face) in faces.iter_mut().enumerate() {

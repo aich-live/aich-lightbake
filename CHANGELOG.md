@@ -6,6 +6,8 @@
 - Bake invisible `probe` quads with one mean light value per quad and group.
 - Add optional `worldFilter` to prepared jobs. It averages nearby coplanar samples after smoothing
   and grows the atlas margin to eight texels.
+- With `worldFilter`, texels inside another solid take the light of the nearest lit texel outside. This
+  removes most dark lines where two solids meet.
 
 - Bake indirect light for skies with a brightness profile, and suns without their direct part.
 - Add `fillBuried` to prepared jobs. When `false`, texels buried in another solid keep their own estimate

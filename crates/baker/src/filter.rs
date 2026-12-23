@@ -1,5 +1,6 @@
 // A balanced spatial index joins samples across atlas charts.
 // Candidate order and ties depend only on positions and texel indices.
+pub mod buried;
 pub mod world;
 use crate::{atlas::Point, trace::World};
 use glam::Vec3;

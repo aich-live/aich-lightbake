@@ -135,6 +135,7 @@ fn estimate(
             &mut values,
             settings.radius,
         );
+        filter::buried::fill(world, surface, &raw[..split * count], &mut values);
     }
     append_probes(&mut values, &raw, &points[split..], world);
     values

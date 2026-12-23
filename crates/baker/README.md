@@ -78,5 +78,11 @@ from neighbours but contributes none. With no eligible neighbours it keeps its v
 Face normals must have a dot product above 0.9. The second centre must be less than
 2 cm from the plane of the first, in atlas index order. For two lit centres, the
 segment lifted 2 cm along the first normal must clear receivers and blockers.
+Texels inside another solid then take the values of the nearest lit texel outside every
+solid, in any group and whatever `fillBuried` says. A texel of the same plane is preferred.
+Buried faces can otherwise show as a dark line where two solids meet. Five rays leave each
+texel. It counts as inside when at least three reach the back of a face first, or one if the
+texel has no light. Texels in a closed dark room keep their values.
+
 The baker grows an eight-texel margin after this pass. Omitting `worldFilter`
 keeps the four-texel margin.
