@@ -1,5 +1,6 @@
 // A balanced spatial index joins samples across atlas charts.
 // Candidate order and ties depend only on positions and texel indices.
+pub mod world;
 use crate::{atlas::Point, trace::World};
 use glam::Vec3;
 use rayon::prelude::*;
@@ -87,6 +88,12 @@ fn contrast(delta: f32, variance: f32) -> f32 {
     libm::expf(-delta * delta / (8. * variance))
 }
 
+fn index(p: &[Point]) -> Vec<usize> {
+    let mut ids: Vec<_> = (0..p.len()).collect();
+    build(&mut ids, p, 0);
+    ids
+}
+
 pub fn smooth(
     world: &World,
     p: &[Point],
@@ -94,8 +101,7 @@ pub fn smooth(
     variance: &[f32],
     fill_buried: bool,
 ) -> Vec<Vec3> {
-    let mut ids: Vec<_> = (0..p.len()).collect();
-    build(&mut ids, p, 0);
+    let ids = index(p);
     let count = world.groups.len();
     let mut result = vec![Vec3::ZERO; raw.len()];
     let mut donors = vec![None; p.len()];
@@ -135,11 +141,7 @@ pub fn smooth(
             }
             normalize(dst, total, &raw[i * count..]);
         });
-    if fill_buried {
-        extend(result, donors, count)
-    } else {
-        result
-    }
+    extend(result, donors, count, fill_buried)
 }
 
 fn normalize(dst: &mut [Vec3], total: Vec<f32>, raw: &[Vec3]) {
@@ -148,7 +150,10 @@ fn normalize(dst: &mut [Vec3], total: Vec<f32>, raw: &[Vec3]) {
     }
 }
 
-fn extend(result: Vec<Vec3>, donors: Vec<Option<usize>>, count: usize) -> Vec<Vec3> {
+fn extend(result: Vec<Vec3>, donors: Vec<Option<usize>>, count: usize, fill: bool) -> Vec<Vec3> {
+    if !fill {
+        return result;
+    }
     let mut extended = result.clone();
     for (dst, src) in extended.chunks_mut(count).zip(donors) {
         if let Some(i) = src {
@@ -158,12 +163,14 @@ fn extend(result: Vec<Vec3>, donors: Vec<Option<usize>>, count: usize) -> Vec<Ve
     extended
 }
 
-pub fn dilate(size: usize, p: &[Point]) -> Vec<usize> {
+pub fn dilate(size: usize, p: &[Point], margin: usize) -> Vec<usize> {
     let mut grid = vec![usize::MAX; size * size];
     for (i, q) in p.iter().enumerate() {
-        grid[q.index] = i;
+        if q.n != Vec3::ZERO {
+            grid[q.index] = i;
+        }
     }
-    for _ in 0..4 {
+    for _ in 0..margin {
         let old = grid.clone();
         for (i, x) in grid.iter_mut().enumerate() {
             if *x != usize::MAX {

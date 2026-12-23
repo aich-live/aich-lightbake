@@ -282,3 +282,6 @@ fn unknown_fields_name_the_offending_key() {
 
 #[path = "prepared/probes.rs"]
 mod probes;
+
+#[path = "prepared/world.rs"]
+mod world;

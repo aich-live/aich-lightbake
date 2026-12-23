@@ -115,7 +115,7 @@ fn subpixel_coverage() {
 
 #[test]
 fn dilation_stops_at_four_without_wrapping() {
-    let grid = filter::dilate(16, &[point(0., 15)]);
+    let grid = filter::dilate(16, &[point(0., 15)], 4);
     assert_eq!(grid[11], 0);
     assert_eq!(grid[10], usize::MAX);
     assert_eq!(grid[16], usize::MAX);
@@ -240,7 +240,7 @@ fn corner_preserves_perpendicular_transport() {
     }
     let variance = vec![f32::INFINITY; raw.len()];
     let result = filter::smooth(&world, &points, &raw, &variance, true);
-    let grid = filter::dilate(24, &points);
+    let grid = filter::dilate(24, &points, 4);
     let pixel = |x: usize| result[grid[5 * 24 + x]].x;
     assert!(((pixel(2) + pixel(3)) * 0.5 - 1.).abs() < 1e-5);
     assert!((pixel(14) - 0.2).abs() < 1e-5);

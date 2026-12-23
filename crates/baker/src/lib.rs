@@ -31,12 +31,19 @@ struct Job {
     fill_buried: Option<bool>,
     #[serde(rename = "maxBounces")]
     bounces: Option<u8>,
+    #[serde(rename = "worldFilter")]
+    world_filter: Option<filter::world::Settings>,
 }
 
 /// Read a prepared `input.glb` and `job.json` and write one HDR atlas per group.
 /// Generated texture coordinates, when requested, are returned in `uv.bin`.
 pub fn bake(dir: &Path) -> Result<()> {
     let job: Job = serde_json::from_slice(&fs::read(dir.join("job.json"))?)?;
+    if let Some(settings) = &job.world_filter {
+        if !settings.radius.is_finite() || settings.radius <= 0. {
+            return Err("Expected a positive worldFilter radius".into());
+        }
+    }
     let (mut scene, receivers) = scene::load(&fs::read(dir.join("input.glb"))?, job.fixed)?;
     let bounces = job.bounces.unwrap_or(4);
     render(dir, &job, &mut scene, receivers, bounces)
@@ -78,21 +85,34 @@ fn render(
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(job.threads)
         .build()?;
-    let values = pool.install(|| estimate(job, &world, &points, bounces));
-    output(dir, size, count, &points, &values)
+    let values = pool.install(|| estimate(job, &world, &mut points, receivers, bounces));
+    output(
+        dir,
+        size,
+        count,
+        &points,
+        &values,
+        if job.world_filter.is_some() { 8 } else { 4 },
+    )
 }
 
 fn probe(p: &atlas::Point, faces: &[scene::Triangle]) -> Option<usize> {
     p.owner.and_then(|(id, _)| faces[id].probe)
 }
 
-fn estimate(job: &Job, world: &World, points: &[atlas::Point], bounces: u8) -> Vec<Vec3> {
+fn estimate(
+    job: &Job,
+    world: &World,
+    points: &mut [atlas::Point],
+    receivers: usize,
+    bounces: u8,
+) -> Vec<Vec3> {
     let count = job.groups.len();
     let mut raw = vec![Vec3::ZERO; points.len() * count];
     let mut variance = vec![0.; raw.len()];
     raw.par_chunks_mut(count)
         .zip(variance.par_chunks_mut(count))
-        .zip(points)
+        .zip(&*points)
         .for_each(|((out, var), p)| world.trace_depth(*p, job.samples, out, var, bounces));
 
     let key = |p: &atlas::Point| probe(p, &world.scene.faces);
@@ -104,7 +124,26 @@ fn estimate(job: &Job, world: &World, points: &[atlas::Point], bounces: u8) -> V
         &variance[..split * count],
         job.fill_buried.unwrap_or(true),
     );
-    for quad in points[split..].chunk_by(|a, b| key(a) == key(b)) {
+    drop(variance);
+    if let Some(settings) = &job.world_filter {
+        let surface = &mut points[..split];
+        atlas::centers(surface, &world.scene.faces[..receivers], job.size);
+        filter::world::apply(
+            world,
+            surface,
+            &raw[..split * count],
+            &mut values,
+            settings.radius,
+        );
+    }
+    append_probes(&mut values, &raw, &points[split..], world);
+    values
+}
+
+fn append_probes(values: &mut Vec<Vec3>, raw: &[Vec3], points: &[atlas::Point], world: &World) {
+    let count = world.groups.len();
+    let key = |p: &atlas::Point| probe(p, &world.scene.faces);
+    for quad in points.chunk_by(|a, b| key(a) == key(b)) {
         let len = quad.len() * count;
         let samples = &raw[values.len()..values.len() + len];
         let mut mean = vec![Vec3::ZERO; count];
@@ -116,7 +155,6 @@ fn estimate(job: &Job, world: &World, points: &[atlas::Point], bounces: u8) -> V
         }
         values.extend(mean.iter().copied().cycle().take(len));
     }
-    values
 }
 
 fn output(
@@ -125,8 +163,9 @@ fn output(
     count: usize,
     points: &[atlas::Point],
     values: &[Vec3],
+    margin: usize,
 ) -> Result<()> {
-    let grid = filter::dilate(size, points);
+    let grid = filter::dilate(size, points, margin);
     for i in 0..count {
         let mut hdr =
             format!("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {size} +X {size}\n").into_bytes();

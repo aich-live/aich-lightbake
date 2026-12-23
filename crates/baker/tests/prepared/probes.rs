@@ -45,3 +45,20 @@ fn invisible_quad_has_one_estimate_per_group() {
     assert!(pixel(&maps[0], 0, 16) > 0.6);
     assert!(pixel(&maps[2], 7, 23) > 0.3);
 }
+
+#[test]
+fn probe_estimates_survive_world_filtering() {
+    let glb = overhead();
+    let maps = render(&glb, 1, 0, None).unwrap();
+    let filtered = configured(&glb, 3, 0, None, |job| {
+        job["worldFilter"] = json!({"radius":1.0});
+    })
+    .unwrap();
+    for (map, other) in maps.iter().zip(filtered) {
+        for y in 16..24 {
+            for x in 0..8 {
+                assert_eq!(pixel(map, x, y), pixel(&other, x, y));
+            }
+        }
+    }
+}
