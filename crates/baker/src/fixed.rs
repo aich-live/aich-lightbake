@@ -1,16 +1,20 @@
 // Sweep UV bounds and test triangle interiors in double precision.
-// Shared edges and corners are legal, even inside a single texel.
+// Shared edges and corners are legal, even inside a single texel. Corners placed on another
+// triangle's edge are rounded to single precision, so contact up to ROUNDING is not an overlap.
 use crate::{scene::Triangle, Result};
 use glam::DVec2;
 
 type Face = [DVec2; 3];
+/// In atlas widths: several f32 steps at 1.0, a thousandth of a texel at 1024.
+const ROUNDING: f64 = 1e-6;
 
 fn separated(a: Face, b: Face) -> bool {
     (0..3).any(|i| {
         let edge = a[(i + 1) % 3] - a[i];
         let side = |p| edge.perp_dot(p - a[i]);
         let sign = side(a[(i + 2) % 3]).signum();
-        b.iter().all(|&p| side(p) * sign <= 0.)
+        let limit = ROUNDING * edge.length();
+        b.iter().all(|&p| side(p) * sign <= limit)
     })
 }
 
@@ -48,4 +52,26 @@ pub fn validate(faces: &[Triangle], owners: &[(usize, usize)]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn apart(shift: f64) -> bool {
+        let a = [DVec2::ZERO, DVec2::new(0.5, 0.), DVec2::new(0., 0.5)];
+        let b = [
+            DVec2::new(shift, 0.),
+            DVec2::new(-0.5, 0.),
+            DVec2::new(shift, 0.5),
+        ];
+        separated(a, b) || separated(b, a)
+    }
+
+    #[test]
+    fn single_precision_contact_is_not_an_overlap() {
+        assert!(apart(0.));
+        assert!(apart(6e-8));
+        assert!(!apart(1e-5));
+    }
 }

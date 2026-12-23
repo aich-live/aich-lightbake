@@ -43,7 +43,7 @@ Each group may include an `id` string. The group order sets the output file numb
   group. Neither smoothing pass reads or writes probe lighting.
 - `fixedAtlas` requires TEXCOORD_1 on each receiver (float or normalized unsigned byte/short).
   UVs must lie in the unit square. Triangle interiors cannot overlap, even below texel scale.
-  Shared edges are allowed. Degenerate UV triangles have no coverage. No uv.bin is generated.
+  Shared edges are allowed, with 1e-6 of the atlas width for rounded corners. Degenerate UV triangles have no coverage. No uv.bin is generated.
   By default a missing receiver set triggers packing of all receivers in traversal order.
 - `fillBuried` defaults to `true`: a texel whose centre is buried in another solid takes the light of a
   nearby coplanar texel, so bilinear sampling shows no dark seam. Set it to `false` for consumers that
