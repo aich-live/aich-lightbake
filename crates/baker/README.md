@@ -80,7 +80,7 @@ centres, lifted 2 cm along the first normal, must clear receivers and blockers.
 A face too small to cover a texel centre keeps the samples of its clipped texels.
 
 Texels inside another solid then take the values of the nearest texel outside every solid
-on their plane, whatever `fillBuried` says. Bilinear sampling would otherwise show them as a
+on their plane, or on any face if their plane has none nearby, whatever `fillBuried` says. Bilinear sampling would otherwise show them as a
 dark line along the joint. A texel is inside if three of five lines through it leave a solid
 at both ends. An unlit texel is also inside if one of five rays reaches the back of a face
 first. Solids need outward normals, and single sheets hide nothing that has light.

@@ -40,13 +40,18 @@ fn hidden(world: &World, q: &Point, lit: bool) -> bool {
     q.n != Vec3::ZERO && (enclosed(world, origin) || !lit && behind(world, q, origin))
 }
 
+// Prefer the same plane. The side of a panel that touches the next one has no such texel
+// and shows through hairline gaps, so it takes the nearest one of any face.
 fn donor(ids: &[usize], points: &[Point], q: &Point) -> Option<usize> {
     let mut near = [(f32::INFINITY, usize::MAX); 32];
     super::query(ids, points, 0, q.p, &mut near);
-    near.into_iter()
+    let mut near = near
+        .into_iter()
         .map(|(_, j)| j)
-        .take_while(|&j| j != usize::MAX)
-        .find(|&j| points[j].n.dot(q.n) > 0.9 && (points[j].p - q.p).dot(q.n).abs() < 0.02)
+        .take_while(|&j| j != usize::MAX);
+    let coplanar =
+        |j: &usize| points[*j].n.dot(q.n) > 0.9 && (points[*j].p - q.p).dot(q.n).abs() < 0.02;
+    near.clone().find(coplanar).or_else(|| near.next())
 }
 
 pub fn fill(world: &World, points: &[Point], lit: &[bool], values: &mut [Vec3]) {
@@ -94,6 +99,10 @@ mod tests {
 
     // The first texel lies in the shell, the others outside it on the same plane.
     fn run(faces: Vec<Triangle>, lit: bool) -> Vec3 {
+        run_facing(faces, lit, Vec3::X)
+    }
+
+    fn run_facing(faces: Vec<Triangle>, lit: bool, nearest: Vec3) -> Vec3 {
         let scene = Scene {
             faces,
             images: vec![],
@@ -104,9 +113,9 @@ mod tests {
             scene: &scene,
             groups: &[serde_json::from_str(r#"{"kind":"sky"}"#).unwrap()],
         };
-        let points = [0., 40., 50.].map(|y| Point {
+        let points = [(0., Vec3::X), (40., nearest), (50., nearest)].map(|(y, n)| Point {
             p: Vec3::Y * y,
-            n: Vec3::X,
+            n,
             step: 0.01,
             index: 0,
             owner: None,
@@ -121,6 +130,11 @@ mod tests {
     fn a_texel_in_a_solid_takes_the_nearest_value_outside() {
         assert_eq!(run(shell(true), false), Vec3::ONE);
         assert_eq!(run(shell(true), true), Vec3::ONE);
+    }
+
+    #[test]
+    fn a_panel_side_without_its_own_plane_takes_the_nearest_face() {
+        assert_eq!(run_facing(shell(true), false, Vec3::Z), Vec3::ONE);
     }
 
     #[test]
