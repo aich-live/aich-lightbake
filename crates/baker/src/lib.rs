@@ -19,6 +19,7 @@ use trace::{Group, World};
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Job {
     groups: Vec<Group>,
     size: usize,
@@ -131,3 +132,23 @@ fn rgbe(rgb: Vec3) -> [u8; 4] {
 
 #[cfg(test)]
 mod tests;
+
+#[test]
+fn reject_misspelled_fields() {
+    let mut job = serde_json::json!({"size":4,"threads":1,"samples":1,"groups":[
+        {"id":"day","kind":"sky"},{"id":"beam","kind":"sun","direction":[0,1,0]},
+        {"id":"bulb","kind":"lamp","points":[[1,0,0]],"power":1}
+    ]});
+    serde_json::from_value::<Job>(job.clone()).unwrap();
+    for group in job["groups"].as_array_mut().unwrap() {
+        group["profil"] = true.into();
+        let err = serde_json::from_value::<Group>(group.clone())
+            .err()
+            .unwrap();
+        assert!(err.to_string().contains("profil`"));
+        group.as_object_mut().unwrap().remove("profil");
+    }
+    job["sample"] = 1.into();
+    let err = serde_json::from_value::<Job>(job).err().unwrap();
+    assert!(err.to_string().contains("sample`"));
+}

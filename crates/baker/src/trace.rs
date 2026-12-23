@@ -12,18 +12,24 @@ use serde::Deserialize;
 use std::f32::consts::{PI, TAU};
 
 #[derive(Deserialize)]
-#[serde(tag = "kind", rename_all = "lowercase")]
+#[serde(deny_unknown_fields, tag = "kind", rename_all = "lowercase")]
 pub enum Group {
     Sky {
+        #[serde(rename = "id")]
+        _id: Option<String>,
         #[serde(default)]
         profile: Profile,
     },
     Sun {
+        #[serde(rename = "id")]
+        _id: Option<String>,
         direction: Vec3,
         #[serde(default, rename = "indirectOnly")]
         indirect_only: bool,
     },
     Lamp {
+        #[serde(rename = "id")]
+        _id: Option<String>,
         points: Vec<Vec3>,
         power: f32,
         color: Option<Vec3>,
@@ -170,6 +176,7 @@ impl World<'_> {
                     points,
                     power,
                     color,
+                    ..
                 } => {
                     let mut sum = 0.;
                     for p in points {
@@ -197,7 +204,7 @@ impl World<'_> {
         let profiled = self
             .groups
             .iter()
-            .any(|g| matches!(g, Group::Sky { profile } if !profile.0.is_empty()));
+            .any(|g| matches!(g, Group::Sky { profile, .. } if !profile.0.is_empty()));
         let footprint = (bounces == 0 || profiled).then(|| Footprint::new(p, &self.scene.faces));
         let sequence = (profiled && bounces > 0).then(|| halton::Sequence::new(p.index));
         let mut positions = Stream(!(p.index as u64));
@@ -243,7 +250,7 @@ impl World<'_> {
 
     fn escape(&self, y: f32, w: Vec3, out: &mut [Vec3], squares: &mut [f32]) {
         for ((g, v), square) in self.groups.iter().zip(out).zip(squares) {
-            if let Group::Sky { profile } = g {
+            if let Group::Sky { profile, .. } = g {
                 let light = profile.sample(y);
                 *v += w * light;
                 let red = w.x * light;
@@ -258,7 +265,8 @@ impl World<'_> {
             *v /= n;
             // Match the filter's red-channel distance. A sky path contributes
             // at most once, including zero when it terminates before escape.
-            let sky = matches!(g, Group::Sky { profile } if bounces == 0 || !profile.0.is_empty());
+            let sky =
+                matches!(g, Group::Sky { profile, .. } if bounces == 0 || !profile.0.is_empty());
             *var = if samples > 1 && sky {
                 (*var / n - v.x * v.x).max(0.) / (n - 1.)
             } else {

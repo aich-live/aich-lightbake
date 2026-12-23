@@ -21,6 +21,13 @@ pub(crate) fn wall(x: f32) -> Triangle {
     }
 }
 
+fn sky() -> Group {
+    Group::Sky {
+        _id: None,
+        profile: Default::default(),
+    }
+}
+
 fn point(x: f32, index: usize) -> Point {
     Point {
         p: Vec3::X * x,
@@ -40,6 +47,7 @@ fn white_receiver_units() {
     };
     let groups = [
         Group::Lamp {
+            _id: None,
             power: 24.,
             points: vec![Vec3::Z],
             color: None,
@@ -67,9 +75,7 @@ fn extend_buried_side_only() {
     let world = World {
         tree: bvh::Tree::new(&scene.faces),
         scene: &scene,
-        groups: &[Group::Sky {
-            profile: Default::default(),
-        }],
+        groups: &[sky()],
     };
     let points = [point(-0.02, 0), point(0.02, 1)];
     let raw = [Vec3::ZERO, Vec3::ONE];
@@ -87,9 +93,7 @@ fn no_transfer_across_two_sides() {
     let world = World {
         tree: bvh::Tree::new(&scene.faces),
         scene: &scene,
-        groups: &[Group::Sky {
-            profile: Default::default(),
-        }],
+        groups: &[sky()],
     };
     let points = [point(-0.02, 0), point(0.02, 1)];
     let raw = [Vec3::ZERO, Vec3::ONE];
@@ -206,9 +210,7 @@ fn corner_preserves_perpendicular_transport() {
     let world = World {
         tree: bvh::Tree::new(&scene.faces),
         scene: &scene,
-        groups: &[Group::Sky {
-            profile: Default::default(),
-        }],
+        groups: &[sky()],
     };
     let mut points = vec![];
     let mut raw = vec![];
@@ -264,9 +266,7 @@ fn half_screen_integrates_receiver_area() {
     let world = World {
         tree: bvh::Tree::new(&scene.faces),
         scene: &scene,
-        groups: &[Group::Sky {
-            profile: Default::default(),
-        }],
+        groups: &[sky()],
     };
     let points = atlas::raster(&scene.faces[..1], 4).unwrap();
     let irradiance = |i: usize| {
@@ -290,9 +290,7 @@ fn resolved_sky_step_survives_smoothing() {
     let world = World {
         tree: bvh::Tree::new(&scene.faces),
         scene: &scene,
-        groups: &[Group::Sky {
-            profile: Default::default(),
-        }],
+        groups: &[sky()],
     };
     let points = [point(0., 0), point(0.01, 1)];
     let raw = [Vec3::ZERO, Vec3::ONE];

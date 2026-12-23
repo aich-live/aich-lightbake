@@ -68,6 +68,16 @@ fn run_bounces(doc: &Value, threads: usize, depth: u8) -> Result<Vec<Vec<u8>>> {
 }
 
 fn render(glb: &[u8], threads: usize, depth: u8, fill: Option<bool>) -> Result<Vec<Vec<u8>>> {
+    configured(glb, threads, depth, fill, |_| {})
+}
+
+fn configured(
+    glb: &[u8],
+    threads: usize,
+    depth: u8,
+    fill: Option<bool>,
+    configure: impl FnOnce(&mut Value),
+) -> Result<Vec<Vec<u8>>> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!("lightbake-{}-{id}", std::process::id()));
@@ -80,6 +90,7 @@ fn render(glb: &[u8], threads: usize, depth: u8, fill: Option<bool>) -> Result<V
     if let Some(value) = fill {
         job["fillBuried"] = json!(value);
     }
+    configure(&mut job);
     fs::write(dir.join("job.json"), job.to_string())?;
     fs::write(dir.join("input.glb"), glb)?;
     let result = bake(&dir).and_then(|_| {
@@ -251,4 +262,20 @@ fn daylight_keeps_sky_and_excludes_primary_sun() {
     assert!(pixel(&bounced[0], 18, 2) > 0.3);
     let clear = run_bounces(&model("pass-through"), 2, 4).unwrap();
     assert_eq!(pixel(&clear[3], 18, 2), 0.);
+}
+
+#[test]
+fn unknown_fields_name_the_offending_key() {
+    let glb = input(&model("pass-through"));
+    for key in ["fixedAtla", "indirectOnl"] {
+        let err = configured(&glb, 1, 0, None, |job| {
+            if key == "fixedAtla" {
+                job[key] = json!(true);
+            } else {
+                job["groups"][2][key] = json!(true);
+            }
+        })
+        .unwrap_err();
+        assert!(err.to_string().contains(&format!("`{key}`")));
+    }
 }
