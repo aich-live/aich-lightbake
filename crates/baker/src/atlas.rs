@@ -1,5 +1,6 @@
 // Project adjacent triangle pairs and place charts on a block skyline.
 // Rasterize all touched cells, favoring the nearest chart interior.
+pub mod centers;
 mod footprint;
 use crate::{scene::Triangle, Result};
 pub use footprint::Footprint;
@@ -189,39 +190,4 @@ pub fn raster(f: &[Triangle], size: usize) -> Result<Vec<Point>> {
         return Err("Empty atlas".into());
     }
     Ok(points)
-}
-
-// Transport also samples clipped edge cells and nudges points off boundaries.
-// Reconstruct the centre coverage separately, with the last face winning ties.
-pub fn centers(points: &mut [Point], faces: &[Triangle], size: usize) {
-    let mut lookup = vec![usize::MAX; size * size];
-    for (i, point) in points.iter_mut().enumerate() {
-        lookup[point.index] = i;
-        point.n = Vec3::ZERO;
-    }
-    for face in faces.iter().filter(|f| f.probe.is_none()) {
-        let [a, b, c] = face.uv.map(|uv| uv.as_dvec2() * size as f64);
-        let det = (b - a).perp_dot(c - a);
-        if det.abs() < 1e-12 || face.n == Vec3::ZERO {
-            continue;
-        }
-        let lo = a.min(b).min(c);
-        let hi = a.max(b).max(c);
-        for y in lo.y as usize..(hi.y.ceil() as usize).min(size) {
-            for x in lo.x as usize..(hi.x.ceil() as usize).min(size) {
-                let Some(point) = points.get_mut(lookup[y * size + x]) else {
-                    continue;
-                };
-                let delta = glam::DVec2::new(x as f64 + 0.5, y as f64 + 0.5) - a;
-                let v = delta.perp_dot(c - a) / det;
-                let w = (b - a).perp_dot(delta) / det;
-                let u = 1. - v - w;
-                if u.min(v).min(w) >= -1e-4 {
-                    let [p, q, r] = face.p.map(|p| p.as_dvec3());
-                    point.p = (p * u + q * v + r * w).as_vec3();
-                    point.n = face.n;
-                }
-            }
-        }
-    }
 }

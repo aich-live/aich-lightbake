@@ -127,15 +127,13 @@ fn estimate(
     drop(variance);
     if let Some(settings) = &job.world_filter {
         let surface = &mut points[..split];
-        atlas::centers(surface, &world.scene.faces[..receivers], job.size);
-        filter::world::apply(
-            world,
-            surface,
-            &raw[..split * count],
-            &mut values,
-            settings.radius,
-        );
-        filter::buried::fill(world, surface, &raw[..split * count], &mut values);
+        atlas::centers::resolve(surface, &world.scene.faces[..receivers], job.size);
+        let lit: Vec<_> = raw[..split * count]
+            .chunks_exact(count)
+            .map(|row| row.iter().any(|v| *v != Vec3::ZERO))
+            .collect();
+        filter::world::apply(world, surface, &lit, &mut values, settings.radius);
+        filter::buried::fill(world, surface, &lit, &mut values);
     }
     append_probes(&mut values, &raw, &points[split..], world);
     values

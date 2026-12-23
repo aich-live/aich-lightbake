@@ -1,9 +1,6 @@
 // Search centre samples in the existing spatial tree. Generate pairs in
 // parallel and fold each batch in index order to keep rounding reproducible.
-use crate::{
-    atlas::Point,
-    trace::{Group, World},
-};
+use crate::{atlas::Point, trace::World};
 use glam::{DVec3, Vec3};
 use rayon::prelude::*;
 use serde::Deserialize;
@@ -14,26 +11,10 @@ pub struct Settings {
     pub radius: f64,
 }
 
-fn lighting(groups: &[Group], raw: &[Vec3]) -> Vec<bool> {
-    let sky = |g: &Group| matches!(g, Group::Sky { .. });
-    let all = !groups.iter().any(sky);
-    raw.chunks_exact(groups.len())
-        .map(|row| {
-            groups
-                .iter()
-                .zip(row)
-                .filter(|(g, _)| all || sky(g))
-                .map(|(_, v)| v.element_sum())
-                .sum::<f32>()
-                > 0.
-        })
-        .collect()
-}
-
 struct Search<'a> {
     world: &'a World<'a>,
     points: &'a [Point],
-    lit: Vec<bool>,
+    lit: &'a [bool],
     radius: f64,
 }
 
@@ -53,7 +34,7 @@ impl Search<'_> {
         {
             return None;
         }
-        if self.lit[i] && self.lit[j] && !self.world.clear(a.p + a.n * 0.02, delta.as_vec3(), 1.) {
+        if !self.world.clear(a.p + a.n * 0.02, delta.as_vec3(), 1.) {
             return None;
         }
         Some(libm::exp(-2. * d2 / (self.radius * self.radius)))
@@ -112,11 +93,11 @@ impl Search<'_> {
     }
 }
 
-pub fn apply(world: &World, points: &[Point], raw: &[Vec3], values: &mut [Vec3], radius: f64) {
+pub fn apply(world: &World, points: &[Point], lit: &[bool], values: &mut [Vec3], radius: f64) {
     let search = Search {
         world,
         points,
-        lit: lighting(world.groups, raw),
+        lit,
         radius,
     };
     let mut ids: Vec<_> = (0..points.len())
@@ -169,9 +150,9 @@ mod tests {
         p[1].n = Vec3::new(0.3, 0., 0.9539392);
         let raw = [Vec3::ONE, Vec3::splat(3.)];
         let mut values = raw;
-        apply(&world, &p, &raw, &mut values, 0.125);
+        apply(&world, &p, &[true; 2], &mut values, 0.125);
         assert_eq!(values, raw);
-        apply(&world, &p, &raw, &mut values, 0.25);
+        apply(&world, &p, &[true; 2], &mut values, 0.25);
         let weight = (-0.5f32).exp();
         let mean = (1. + 3. * weight) / (1. + weight);
         assert!((values[0].x - mean).abs() < 1e-6);
@@ -180,47 +161,27 @@ mod tests {
             p[1].n = n;
             p[1].p.z = z;
             let mut unchanged = raw;
-            apply(&world, &p, &raw, &mut unchanged, 0.25);
+            apply(&world, &p, &[true; 2], &mut unchanged, 0.25);
             assert_eq!(unchanged, raw);
         }
         let mut fill = raw;
-        apply(&world, &pair(), &[Vec3::ZERO, Vec3::ONE], &mut fill, 0.25);
+        apply(&world, &pair(), &[false, true], &mut fill, 0.25);
         assert_eq!(fill, [raw[1]; 2]);
     }
 
     #[test]
-    fn raw_sky_controls_visibility_and_donors_for_every_group() {
+    fn light_never_crosses_a_wall() {
         let scene = scene(true);
-        let groups: Vec<Group> = serde_json::from_str(
-            r#"[{"kind":"sky"},{"kind":"sky"},{"kind":"sun","direction":[0,0,1]}]"#,
-        )
-        .unwrap();
         let world = World {
             tree: Tree::new(&scene.faces),
             scene: &scene,
-            groups: &groups,
+            groups: &[serde_json::from_str(r#"{"kind":"sky"}"#).unwrap()],
         };
-        let smoothed = [1., 2., 3., 4., 5., 6.].map(Vec3::splat);
-        let mut values = smoothed;
-        let mut raw = [
-            Vec3::ZERO,
-            Vec3::Y,
-            Vec3::X,
-            Vec3::ONE,
-            Vec3::ZERO,
-            Vec3::ZERO,
-        ];
-        apply(&world, &pair(), &raw, &mut values, 0.3);
-        assert_eq!(values, smoothed);
-        raw[3] = Vec3::ZERO;
-        apply(&world, &pair(), &raw, &mut values, 0.3);
-        assert_eq!(
-            values,
-            [smoothed[0], smoothed[1], smoothed[2]].repeat(2).as_slice()
-        );
-        raw[1] = Vec3::ZERO;
-        values = smoothed;
-        apply(&world, &pair(), &raw, &mut values, 0.3);
-        assert_eq!(values, smoothed);
+        let values = [Vec3::ZERO, Vec3::ONE];
+        for lit in [[false, true], [true; 2]] {
+            let mut unchanged = values;
+            apply(&world, &pair(), &lit, &mut unchanged, 0.3);
+            assert_eq!(unchanged, values);
+        }
     }
 }

@@ -71,18 +71,19 @@ The radius is a positive distance in metres. The filter uses texel centres acros
 charts. It averages lit neighbours closer than the radius with a Gaussian whose
 standard deviation is half the radius. A lit texel has a self-weight of one.
 
-The sum of raw sky RGB values must be positive for a texel to count as lit.
-Without sky groups the sum includes all groups. An unlit texel can receive light
+A texel with light in any raw group counts as lit. An unlit texel can receive light
 from neighbours but contributes none. With no eligible neighbours it keeps its value.
 
 Face normals must have a dot product above 0.9. The second centre must be less than
-2 cm from the plane of the first, in atlas index order. For two lit centres, the
-segment lifted 2 cm along the first normal must clear receivers and blockers.
-Texels inside another solid then take the values of the nearest lit texel outside every
-solid, in any group and whatever `fillBuried` says. A texel of the same plane is preferred.
-Buried faces can otherwise show as a dark line where two solids meet. Five rays leave each
-texel. It counts as inside when at least three reach the back of a face first, or one if the
-texel has no light. Texels in a closed dark room keep their values.
+2 cm from the plane of the first, in atlas index order. The segment between the
+centres, lifted 2 cm along the first normal, must clear receivers and blockers.
+A face too small to cover a texel centre keeps the samples of its clipped texels.
+
+An unlit texel then counts as inside another solid if one of five rays from it reaches
+the back of a face first. It takes the values of the nearest texel outside every solid on
+its plane, whatever `fillBuried` says. Most of the nearest 16 texels on that plane decide
+whether the source is a lit one, so a joint in a dark room stays dark. This step needs
+solids with outward normals.
 
 The baker grows an eight-texel margin after this pass. Omitting `worldFilter`
 keeps the four-texel margin.
