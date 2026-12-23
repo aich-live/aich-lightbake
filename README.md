@@ -8,6 +8,12 @@ Bake diffuse lighting for static glTF scenes and mix sun, sky and lamps in three
 
 [ci]: https://github.com/aich-live/aich-lightbake/actions/workflows/ci.yml
 
+[![Living room lit by baked morning sun, with lamp and time controls](https://raw.githubusercontent.com/aich-live/aich-lightbake/main/docs/demo.webp)](https://lightbake.aich.live)
+
+**[Live demo](https://lightbake.aich.live)** · [Guide](https://lightbake.aich.live/guide) · [Examples](https://lightbake.aich.live/examples) · [API](https://lightbake.aich.live/api) · [Validation](https://lightbake.aich.live/validation)
+
+**Speed:** 544,479 lighting updates per second for seven light groups on one thread. [Conditions and more figures](#performance)
+
 ## What it does
 
 - Reads glTF 2.0 triangles in metres with Y up. Packs missing lightmap UVs on the CPU.
