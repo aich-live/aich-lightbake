@@ -1,0 +1,494 @@
+scene	atlas	place	group	unfiltered	filtered	ratio	tolerance	issue
+cupboard	256	frame between the doors	sky	0.105469	0.082996	0.787	0.0361	#3
+cupboard	256	frame between the doors	sun	0.339844	0.213909	0.629	0.0314	#3
+cupboard	256	frame between the doors	lamp	0.777344	0.605420	0.779	0.0305	#3
+cupboard	256	left door, left edge	sky	1.121795	1.023602	0.912	0.0113	#3
+cupboard	256	left door, left edge	sun	1.095238	1.406938	1.285	0.0136	#3
+cupboard	256	left door, left edge	lamp	1.558974	1.021011	0.655	0.0117	#3
+cupboard	256	left door, right edge	sky	1.023041	1.023173	1.000	0.0114	-
+cupboard	256	left door, right edge	sun	0.925287	1.032090	1.115	0.0086	#3
+cupboard	256	left door, right edge	lamp	1.075377	1.015656	0.944	0.0079	#3
+cupboard	256	left door, lower edge	sky	1.103896	1.064726	0.965	0.0391	-
+cupboard	256	left door, lower edge	sun	1.116438	1.435715	1.286	0.0222	#3
+cupboard	256	left door, lower edge	lamp	1.616279	1.091810	0.676	0.0135	#3
+cupboard	256	right door, left edge	sky	1.032258	1.005687	0.974	0.0211	#3
+cupboard	256	right door, left edge	sun	0.925287	1.010482	1.092	0.0163	#3
+cupboard	256	right door, left edge	lamp	1.105528	1.027418	0.929	0.0145	#3
+cupboard	256	right door, right edge	sky	1.022523	1.012084	0.990	0.0228	-
+cupboard	256	right door, right edge	sun	0.958084	1.291577	1.348	0.0177	#3
+cupboard	256	right door, right edge	lamp	1.060465	1.018122	0.960	0.0187	#3
+cupboard	256	right door, upper edge	sky	1.037915	1.022056	0.985	0.0094	#3
+cupboard	256	right door, upper edge	sun	1.172414	1.009627	0.861	0.0209	#3
+cupboard	256	right door, upper edge	lamp	1.015504	1.013920	0.998	0.0102	-
+cupboard	256	left door, middle	sky	0.099121	0.098892	0.998	0.0445	-
+cupboard	256	left door, middle	sun	0.314453	0.313538	0.997	0.0309	-
+cupboard	256	left door, middle	lamp	0.699219	0.702550	1.005	0.0314	-
+cupboard	512	frame between the doors	sky	0.105469	0.088526	0.839	0.0276	#3
+cupboard	512	frame between the doors	sun	0.339844	0.251252	0.739	0.0185	#3
+cupboard	512	frame between the doors	lamp	0.777344	0.686561	0.883	0.0191	#3
+cupboard	512	left door, left edge	sky	1.121795	1.015620	0.905	0.0103	#3
+cupboard	512	left door, left edge	sun	1.095238	1.270904	1.160	0.0108	#3
+cupboard	512	left door, left edge	lamp	1.558974	1.018554	0.653	0.0063	#3
+cupboard	512	left door, right edge	sky	1.023041	1.003021	0.980	0.0090	#3
+cupboard	512	left door, right edge	sun	0.925287	1.012458	1.094	0.0043	#3
+cupboard	512	left door, right edge	lamp	1.075377	0.996883	0.927	0.0040	#3
+cupboard	512	left door, lower edge	sky	1.103896	1.024138	0.928	0.0113	#3
+cupboard	512	left door, lower edge	sun	1.116438	1.271495	1.139	0.0150	#3
+cupboard	512	left door, lower edge	lamp	1.616279	1.031485	0.638	0.0027	#3
+cupboard	512	right door, left edge	sky	1.032258	1.017600	0.986	0.0084	#3
+cupboard	512	right door, left edge	sun	0.925287	1.008914	1.090	0.0038	#3
+cupboard	512	right door, left edge	lamp	1.105528	1.025860	0.928	0.0032	#3
+cupboard	512	right door, right edge	sky	1.022523	1.001665	0.980	0.0080	#3
+cupboard	512	right door, right edge	sun	0.958084	1.160365	1.211	0.0093	#3
+cupboard	512	right door, right edge	lamp	1.060465	1.008778	0.951	0.0066	#3
+cupboard	512	right door, upper edge	sky	1.037915	1.013462	0.976	0.0061	#3
+cupboard	512	right door, upper edge	sun	1.172414	1.010002	0.861	0.0078	#3
+cupboard	512	right door, upper edge	lamp	1.015504	1.007183	0.992	0.0019	#3
+cupboard	512	left door, middle	sky	0.099121	0.098558	0.994	0.0255	-
+cupboard	512	left door, middle	sun	0.314453	0.313200	0.996	0.0150	-
+cupboard	512	left door, middle	lamp	0.699219	0.697717	0.998	0.0155	-
+architrave12	256	left door, left edge	sky	1.025974	0.952550	0.928	0.0180	#3
+architrave12	256	left door, left edge	sun	0.987879	1.090996	1.104	0.0018	#3
+architrave12	256	left door, left edge	lamp	1.054795	0.942854	0.894	0.0039	#3
+architrave12	256	left door, right edge	sky	1.000000	0.959711	0.960	0.0113	#3
+architrave12	256	left door, right edge	sun	0.976048	0.940346	0.963	0.0011	#3
+architrave12	256	left door, right edge	lamp	1.000000	0.956056	0.956	0.0027	#3
+architrave12	256	right door, left edge	sky	1.011173	0.918606	0.908	0.0200	#3
+architrave12	256	right door, left edge	sun	0.976048	0.895656	0.918	0.0016	#3
+architrave12	256	right door, left edge	lamp	1.021505	0.916084	0.897	0.0040	#3
+architrave12	256	right door, right edge	sky	1.017751	0.961487	0.945	0.0145	#3
+architrave12	256	right door, right edge	sun	1.146067	0.671708	0.586	0.0362	#3
+architrave12	256	right door, right edge	lamp	1.035714	0.958162	0.925	0.0032	#3
+architrave12	256	left door, upper edge	sky	1.024691	0.967556	0.944	0.0148	#3
+architrave12	256	left door, upper edge	sun	1.123457	0.962843	0.857	0.0264	#3
+architrave12	256	left door, upper edge	lamp	1.013158	0.957265	0.945	0.0028	#3
+architrave12	512	left door, left edge	sky	1.025974	0.989693	0.965	0.0147	#3
+architrave12	512	left door, left edge	sun	0.987879	0.964314	0.976	0.0042	#3
+architrave12	512	left door, left edge	lamp	1.054795	0.989251	0.938	0.0049	#3
+architrave12	512	left door, right edge	sky	1.000000	1.000248	1.000	0.0067	-
+architrave12	512	left door, right edge	sun	0.976048	0.999841	1.024	0.0037	#3
+architrave12	512	left door, right edge	lamp	1.000000	1.006454	1.006	0.0036	-
+architrave12	512	right door, left edge	sky	1.011173	0.984471	0.974	0.0106	#3
+architrave12	512	right door, left edge	sun	0.976048	0.997427	1.022	0.0017	#3
+architrave12	512	right door, left edge	lamp	1.021505	0.991984	0.971	0.0027	#3
+architrave12	512	right door, right edge	sky	1.017751	0.992725	0.975	0.0068	#3
+architrave12	512	right door, right edge	sun	1.146067	0.170035	0.148	0.0269	#3
+architrave12	512	right door, right edge	lamp	1.035714	0.989928	0.956	0.0045	#3
+architrave12	512	left door, upper edge	sky	1.024691	0.996346	0.972	0.0230	#3
+architrave12	512	left door, upper edge	sun	1.123457	0.998488	0.889	0.0247	#3
+architrave12	512	left door, upper edge	lamp	1.013158	0.998362	0.985	0.0029	#3
+architrave18	256	left door, left edge	sky	1.060403	0.960919	0.906	0.0168	#3
+architrave18	256	left door, left edge	sun	0.981928	1.202458	1.225	0.0021	#3
+architrave18	256	left door, left edge	lamp	1.203125	0.953762	0.793	0.0035	#3
+architrave18	256	left door, right edge	sky	1.005650	0.961461	0.956	0.0053	#3
+architrave18	256	left door, right edge	sun	0.964497	0.945127	0.980	0.0044	#3
+architrave18	256	left door, right edge	lamp	1.011050	0.957377	0.947	0.0051	#3
+architrave18	256	right door, left edge	sky	1.016854	0.927527	0.912	0.0107	#3
+architrave18	256	right door, left edge	sun	0.964497	0.913319	0.947	0.0016	#3
+architrave18	256	right door, left edge	lamp	1.038251	0.929537	0.895	0.0028	#3
+architrave18	256	right door, right edge	sky	1.035928	0.966014	0.933	0.0092	#3
+architrave18	256	right door, right edge	sun	1.231707	0.974437	0.791	0.0170	#3
+architrave18	256	right door, right edge	lamp	1.060976	0.961750	0.906	0.0037	#3
+architrave18	256	left door, upper edge	sky	1.043750	0.972991	0.932	0.0114	#3
+architrave18	256	left door, upper edge	sun	1.175325	0.969575	0.825	0.0162	#3
+architrave18	256	left door, upper edge	lamp	1.022026	0.963250	0.942	0.0056	#3
+architrave18	512	left door, left edge	sky	1.060403	1.003565	0.946	0.0061	#3
+architrave18	512	left door, left edge	sun	0.981928	1.164415	1.186	0.0030	#3
+architrave18	512	left door, left edge	lamp	1.203125	1.002474	0.833	0.0036	#3
+architrave18	512	left door, right edge	sky	1.005650	0.996831	0.991	0.0076	#3
+architrave18	512	left door, right edge	sun	0.964497	1.001060	1.038	0.0028	#3
+architrave18	512	left door, right edge	lamp	1.011050	0.998084	0.987	0.0040	#3
+architrave18	512	right door, left edge	sky	1.016854	0.993518	0.977	0.0103	#3
+architrave18	512	right door, left edge	sun	0.964497	1.000451	1.037	0.0039	#3
+architrave18	512	right door, left edge	lamp	1.038251	0.997045	0.960	0.0026	#3
+architrave18	512	right door, right edge	sky	1.035928	1.002168	0.967	0.0108	#3
+architrave18	512	right door, right edge	sun	1.231707	1.004672	0.816	0.0097	#3
+architrave18	512	right door, right edge	lamp	1.060976	1.002990	0.945	0.0029	#3
+architrave18	512	left door, upper edge	sky	1.043750	1.004122	0.962	0.0113	#3
+architrave18	512	left door, upper edge	sun	1.175325	1.003067	0.853	0.0157	#3
+architrave18	512	left door, upper edge	lamp	1.022026	1.003129	0.982	0.0046	#3
+panels9	256	rug, edge by the window	sky	1.004425	1.001656	0.997	0.0082	-
+panels9	256	rug, edge by the window	sun	1.048387	1.376491	1.313	0.0129	#3
+panels9	256	rug, edge by the window	lamp	1.031390	1.009037	0.978	0.0017	#3
+panels9	256	rug, edge by the window	low sun	1.463917	1.024628	0.700	0.0146	#3
+panels9	256	rug, far edge	sky	1.111888	1.002235	0.901	0.0153	#3
+panels9	256	rug, far edge	sun	1.030075	1.488590	1.445	0.0121	#3
+panels9	256	rug, far edge	lamp	1.023923	1.001649	0.978	0.0026	#3
+panels9	256	rug, far edge	low sun	0.915094	0.905878	0.990	0.0111	-
+panels9	256	rug, left edge	sky	1.041667	0.999297	0.959	0.0127	#3
+panels9	256	rug, left edge	sun	0.995455	0.986653	0.991	0.0055	#3
+panels9	256	rug, left edge	lamp	1.039801	1.000392	0.962	0.0038	#3
+panels9	256	rug, left edge	low sun	1.051402	1.006411	0.957	0.0068	#3
+panels9	256	rug, right edge	sky	1.018868	1.009659	0.991	0.0144	-
+panels9	256	rug, right edge	sun	0.986425	1.080598	1.095	0.0064	#3
+panels9	256	rug, right edge	lamp	1.021008	1.007921	0.987	0.0036	#3
+panels9	256	rug, right edge	low sun	1.134921	1.017435	0.896	0.0099	#3
+panels9	256	left board, left edge	sky	1.027211	1.000304	0.974	0.0157	#3
+panels9	256	left board, left edge	sun	1.029914	1.009650	0.980	0.0060	#3
+panels9	256	left board, left edge	lamp	1.035461	1.001414	0.967	0.0085	#3
+panels9	256	left board, left edge	low sun	0.987805	1.171150	1.186	0.0050	#3
+panels9	256	left board, upper edge	sky	1.005747	0.991562	0.986	0.0124	#3
+panels9	256	left board, upper edge	sun	1.022727	1.003739	0.981	0.0055	#3
+panels9	256	left board, upper edge	lamp	0.984211	0.979513	0.995	0.0080	-
+panels9	256	left board, upper edge	low sun	0.981595	1.161647	1.183	0.0090	#3
+panels9	256	right board, right edge	sky	1.016667	1.020975	1.004	0.0210	-
+panels9	256	right board, right edge	sun	1.058511	1.074427	1.015	0.0218	-
+panels9	256	right board, right edge	lamp	1.021277	1.023633	1.002	0.0109	-
+panels9	256	right board, right edge	low sun	1.125000	1.717307	1.526	0.0317	#3
+panels9	256	right board, upper edge	sky	1.000000	1.015110	1.015	0.0102	#3
+panels9	256	right board, upper edge	sun	1.025316	1.026800	1.001	0.0110	-
+panels9	256	right board, upper edge	lamp	0.975806	0.973610	0.998	0.0017	-
+panels9	256	right board, upper edge	low sun	1.114943	1.712274	1.536	0.0274	#3
+panels9	512	rug, edge by the window	sky	1.004425	0.997849	0.993	0.0069	-
+panels9	512	rug, edge by the window	sun	1.048387	1.326232	1.265	0.0111	#3
+panels9	512	rug, edge by the window	lamp	1.031390	1.006358	0.976	0.0006	#3
+panels9	512	rug, edge by the window	low sun	1.463917	1.017257	0.695	0.0116	#3
+panels9	512	rug, far edge	sky	1.111888	1.010213	0.909	0.0113	#3
+panels9	512	rug, far edge	sun	1.030075	1.359306	1.320	0.0083	#3
+panels9	512	rug, far edge	lamp	1.023923	1.009625	0.986	0.0010	#3
+panels9	512	rug, far edge	low sun	0.915094	0.951002	1.039	0.0057	#3
+panels9	512	rug, left edge	sky	1.041667	1.010254	0.970	0.0087	#3
+panels9	512	rug, left edge	sun	0.995455	0.998449	1.003	0.0047	-
+panels9	512	rug, left edge	lamp	1.039801	1.009502	0.971	0.0055	#3
+panels9	512	rug, left edge	low sun	1.051402	1.002097	0.953	0.0049	#3
+panels9	512	rug, right edge	sky	1.018868	1.003252	0.985	0.0110	#3
+panels9	512	rug, right edge	sun	0.986425	1.085230	1.100	0.0010	#3
+panels9	512	rug, right edge	lamp	1.021008	1.004352	0.984	0.0009	#3
+panels9	512	rug, right edge	low sun	1.134921	1.012837	0.892	0.0110	#3
+panels9	512	left board, left edge	sky	1.027211	1.006708	0.980	0.0080	#3
+panels9	512	left board, left edge	sun	1.029914	1.017280	0.988	0.0066	#3
+panels9	512	left board, left edge	lamp	1.035461	1.011692	0.977	0.0078	#3
+panels9	512	left board, left edge	low sun	0.987805	1.141984	1.156	0.0023	#3
+panels9	512	left board, upper edge	sky	1.005747	0.994712	0.989	0.0136	-
+panels9	512	left board, upper edge	sun	1.022727	1.008351	0.986	0.0021	#3
+panels9	512	left board, upper edge	lamp	0.984211	0.986569	1.002	0.0071	-
+panels9	512	left board, upper edge	low sun	0.981595	1.143874	1.165	0.0071	#3
+panels9	512	right board, right edge	sky	1.016667	1.003901	0.987	0.0103	#3
+panels9	512	right board, right edge	sun	1.058511	1.023522	0.967	0.0080	#3
+panels9	512	right board, right edge	lamp	1.021277	1.007766	0.987	0.0063	#3
+panels9	512	right board, right edge	low sun	1.125000	1.330840	1.183	0.0173	#3
+panels9	512	right board, upper edge	sky	1.000000	1.000320	1.000	0.0026	-
+panels9	512	right board, upper edge	sun	1.025316	1.008211	0.983	0.0091	#3
+panels9	512	right board, upper edge	lamp	0.975806	0.983618	1.008	0.0010	#3
+panels9	512	right board, upper edge	low sun	1.114943	1.361517	1.221	0.0121	#3
+panels11	256	rug, edge by the window	sky	1.008850	0.992189	0.983	0.0064	#3
+panels11	256	rug, edge by the window	sun	1.069959	1.350778	1.262	0.0077	#3
+panels11	256	rug, edge by the window	lamp	1.036036	0.997947	0.963	0.0044	#3
+panels11	256	rug, edge by the window	low sun	1.575419	1.011818	0.642	0.0097	#3
+panels11	256	rug, far edge	sky	1.195489	1.019725	0.853	0.0108	#3
+panels11	256	rug, far edge	sun	1.045802	1.495849	1.430	0.0187	#3
+panels11	256	rug, far edge	lamp	1.028846	1.018304	0.990	0.0020	#3
+panels11	256	rug, far edge	low sun	0.902326	0.939529	1.041	0.0086	#3
+panels11	256	rug, left edge	sky	1.067073	1.018578	0.955	0.0183	#3
+panels11	256	rug, left edge	sun	0.990950	0.996385	1.005	0.0014	-
+panels11	256	rug, left edge	lamp	1.045000	1.015621	0.972	0.0020	#3
+panels11	256	rug, left edge	low sun	1.076555	0.998624	0.928	0.0124	#3
+panels11	256	rug, right edge	sky	1.023697	1.000834	0.978	0.0100	#3
+panels11	256	rug, right edge	sun	0.981982	1.085309	1.105	0.0010	#3
+panels11	256	rug, right edge	lamp	1.025316	0.996809	0.972	0.0050	#3
+panels11	256	rug, right edge	low sun	1.191667	0.998641	0.838	0.0122	#3
+panels11	256	left board, left edge	sky	1.027211	1.019642	0.993	0.0136	-
+panels11	256	left board, left edge	sun	1.047619	1.025148	0.979	0.0177	#3
+panels11	256	left board, left edge	lamp	1.114504	1.018114	0.914	0.0088	#3
+panels11	256	left board, left edge	low sun	0.987805	1.196245	1.211	0.0020	#3
+panels11	256	left board, upper edge	sky	1.005747	1.007500	1.002	0.0113	-
+panels11	256	left board, upper edge	sun	1.054688	1.030585	0.977	0.0107	#3
+panels11	256	left board, upper edge	lamp	0.979058	0.981047	1.002	0.0040	-
+panels11	256	left board, upper edge	low sun	0.969697	1.280169	1.320	0.0036	#3
+panels11	256	right board, right edge	sky	1.016667	0.994924	0.979	0.0140	#3
+panels11	256	right board, right edge	sun	1.081522	1.027897	0.950	0.0138	#3
+panels11	256	right board, right edge	lamp	1.026738	0.999674	0.974	0.0014	#3
+panels11	256	right board, right edge	low sun	1.152047	1.354085	1.175	0.0112	#3
+panels11	256	right board, upper edge	sky	1.000000	0.982925	0.983	0.0126	#3
+panels11	256	right board, upper edge	sun	1.065789	0.989473	0.928	0.0094	#3
+panels11	256	right board, upper edge	lamp	0.971888	0.957973	0.986	0.0020	#3
+panels11	256	right board, upper edge	low sun	1.147929	1.432794	1.248	0.0145	#3
+panels11	512	rug, edge by the window	sky	1.008850	0.998394	0.990	0.0061	#3
+panels11	512	rug, edge by the window	sun	1.069959	1.318530	1.232	0.0085	#3
+panels11	512	rug, edge by the window	lamp	1.036036	1.006426	0.971	0.0055	#3
+panels11	512	rug, edge by the window	low sun	1.575419	1.018451	0.646	0.0068	#3
+panels11	512	rug, far edge	sky	1.195489	1.011167	0.846	0.0046	#3
+panels11	512	rug, far edge	sun	1.045802	1.365057	1.305	0.0173	#3
+panels11	512	rug, far edge	lamp	1.028846	1.010776	0.982	0.0013	#3
+panels11	512	rug, far edge	low sun	0.902326	0.950921	1.054	0.0056	#3
+panels11	512	rug, left edge	sky	1.067073	1.010326	0.947	0.0153	#3
+panels11	512	rug, left edge	sun	0.990950	0.998420	1.008	0.0004	-
+panels11	512	rug, left edge	lamp	1.045000	1.009695	0.966	0.0013	#3
+panels11	512	rug, left edge	low sun	1.076555	1.002215	0.931	0.0063	#3
+panels11	512	rug, right edge	sky	1.023697	1.005185	0.982	0.0079	#3
+panels11	512	rug, right edge	sun	0.981982	1.085337	1.105	0.0015	#3
+panels11	512	rug, right edge	lamp	1.025316	1.004661	0.980	0.0048	#3
+panels11	512	rug, right edge	low sun	1.191667	1.013525	0.851	0.0098	#3
+panels11	512	left board, left edge	sky	1.027211	1.009656	0.983	0.0072	#3
+panels11	512	left board, left edge	sun	1.047619	1.016086	0.970	0.0117	#3
+panels11	512	left board, left edge	lamp	1.114504	1.011820	0.908	0.0065	#3
+panels11	512	left board, left edge	low sun	0.987805	1.141984	1.156	0.0020	#3
+panels11	512	left board, upper edge	sky	1.005747	0.993784	0.988	0.0151	-
+panels11	512	left board, upper edge	sun	1.054688	1.007555	0.955	0.0055	#3
+panels11	512	left board, upper edge	lamp	0.979058	0.987128	1.008	0.0011	#3
+panels11	512	left board, upper edge	low sun	0.969697	1.144078	1.180	0.0014	#3
+panels11	512	right board, right edge	sky	1.016667	1.002996	0.987	0.0092	#3
+panels11	512	right board, right edge	sun	1.081522	1.023699	0.947	0.0095	#3
+panels11	512	right board, right edge	lamp	1.026738	1.007329	0.981	0.0013	#3
+panels11	512	right board, right edge	low sun	1.152047	1.327681	1.152	0.0118	#3
+panels11	512	right board, upper edge	sky	1.000000	0.999375	0.999	0.0046	-
+panels11	512	right board, upper edge	sun	1.065789	1.011093	0.949	0.0063	#3
+panels11	512	right board, upper edge	lamp	0.971888	0.984169	1.013	0.0009	#3
+panels11	512	right board, upper edge	low sun	1.147929	1.362460	1.187	0.0119	#3
+skirting12	256	west board, upper edge	sky	0.970464	0.917874	0.946	0.0172	#3
+skirting12	256	west board, upper edge	sun	0.832298	0.853952	1.026	0.0212	#3
+skirting12	256	west board, upper edge	lamp	0.971223	0.915650	0.943	0.0018	#3
+skirting12	256	west board, front	sky	0.054932	0.042152	0.767	0.0445	#3
+skirting12	256	west board, front	sun	0.007019	0.007707	1.098	0.0335	#3
+skirting12	256	west board, front	lamp	0.519531	0.394664	0.760	0.0086	#3
+skirting12	256	east board, upper edge	sky	0.974468	0.917077	0.941	0.0198	#3
+skirting12	256	east board, upper edge	sun	0.926554	0.895974	0.967	0.0284	#3
+skirting12	256	east board, upper edge	lamp	0.971223	0.915054	0.942	0.0013	#3
+skirting12	256	east board, front	sky	0.055176	0.042237	0.765	0.0341	#3
+skirting12	256	east board, front	sun	0.004883	0.003988	0.817	0.0740	#3
+skirting12	256	east board, front	lamp	0.519531	0.394785	0.760	0.0077	#3
+skirting12	256	south board, upper edge	sky	0.979866	0.916771	0.936	0.0175	#3
+skirting12	256	south board, upper edge	sun	0.873874	0.864586	0.989	0.0179	-
+skirting12	256	south board, upper edge	lamp	0.957143	0.914812	0.956	0.0012	#3
+skirting12	256	south board, front	sky	0.070312	0.052636	0.749	0.0237	#3
+skirting12	256	south board, front	sun	0.005463	0.005230	0.957	0.0381	#3
+skirting12	256	south board, front	lamp	0.519531	0.396120	0.762	0.0034	#3
+skirting12	256	north board, upper edge	sky	0.931677	0.910453	0.977	0.0233	-
+skirting12	256	north board, upper edge	sun	0.896104	0.875109	0.977	0.0214	#3
+skirting12	256	north board, upper edge	lamp	0.968750	0.915485	0.945	0.0092	#3
+skirting12	256	north board, front	sky	0.035156	0.029198	0.831	0.0587	#3
+skirting12	256	north board, front	sun	0.005920	0.005598	0.946	0.0615	-
+skirting12	256	north board, front	lamp	0.597656	0.456138	0.763	0.0079	#3
+skirting12	256	floor by the west wall	sky	0.055176	0.057599	1.044	0.0404	-
+skirting12	256	floor by the west wall	sun	0.006622	0.010324	1.559	0.0359	-
+skirting12	256	floor by the west wall	lamp	0.558594	0.588970	1.054	0.0069	-
+skirting12	256	floor by the east wall	sky	0.055176	0.059680	1.082	0.0417	-
+skirting12	256	floor by the east wall	sun	0.004730	0.005329	1.127	0.0740	-
+skirting12	256	floor by the east wall	lamp	0.554688	0.587956	1.060	0.0062	-
+skirting12	256	floor by the south wall	sky	0.061279	0.061140	0.998	0.0473	-
+skirting12	256	floor by the south wall	sun	0.005554	0.006395	1.151	0.0626	-
+skirting12	256	floor by the south wall	lamp	0.597656	0.624619	1.045	0.0049	-
+skirting12	256	floor by the north wall	sky	0.034180	0.042975	1.257	0.0550	-
+skirting12	256	floor by the north wall	sun	0.005798	0.006705	1.156	0.0377	-
+skirting12	256	floor by the north wall	lamp	0.652344	0.682066	1.046	0.0039	-
+skirting12	512	west board, upper edge	sky	0.970464	0.980773	1.011	0.0130	-
+skirting12	512	west board, upper edge	sun	0.832298	0.932672	1.121	0.0138	#3
+skirting12	512	west board, upper edge	lamp	0.971223	0.980013	1.009	0.0004	#3
+skirting12	512	west board, front	sky	0.054932	0.052590	0.957	0.0109	#3
+skirting12	512	west board, front	sun	0.007019	0.009246	1.317	0.0210	#3
+skirting12	512	west board, front	lamp	0.519531	0.488916	0.941	0.0036	#3
+skirting12	512	east board, upper edge	sky	0.974468	0.981543	1.007	0.0147	-
+skirting12	512	east board, upper edge	sun	0.926554	0.964657	1.041	0.0246	#3
+skirting12	512	east board, upper edge	lamp	0.971223	0.979786	1.009	0.0010	#3
+skirting12	512	east board, front	sky	0.055176	0.053103	0.962	0.0160	#3
+skirting12	512	east board, front	sun	0.004883	0.004968	1.017	0.0262	-
+skirting12	512	east board, front	lamp	0.519531	0.488216	0.940	0.0049	#3
+skirting12	512	south board, upper edge	sky	0.979866	0.983894	1.004	0.0148	-
+skirting12	512	south board, upper edge	sun	0.873874	0.943026	1.079	0.0160	#3
+skirting12	512	south board, upper edge	lamp	0.957143	0.979084	1.023	0.0010	#3
+skirting12	512	south board, front	sky	0.070312	0.066773	0.950	0.0132	#3
+skirting12	512	south board, front	sun	0.005463	0.006366	1.165	0.0173	#3
+skirting12	512	south board, front	lamp	0.519531	0.489300	0.942	0.0053	#3
+skirting12	512	north board, upper edge	sky	0.931677	0.974354	1.046	0.0201	#3
+skirting12	512	north board, upper edge	sun	0.896104	0.950286	1.060	0.0192	#3
+skirting12	512	north board, upper edge	lamp	0.968750	0.979054	1.011	0.0069	#3
+skirting12	512	north board, front	sky	0.035156	0.035532	1.011	0.0268	-
+skirting12	512	north board, front	sun	0.005920	0.006605	1.116	0.0190	#3
+skirting12	512	north board, front	lamp	0.597656	0.556888	0.932	0.0125	#3
+skirting12	512	floor by the west wall	sky	0.055176	0.055201	1.000	0.0187	-
+skirting12	512	floor by the west wall	sun	0.006622	0.008443	1.275	0.0246	-
+skirting12	512	floor by the west wall	lamp	0.558594	0.559911	1.002	0.0033	-
+skirting12	512	floor by the east wall	sky	0.055176	0.055277	1.002	0.0109	-
+skirting12	512	floor by the east wall	sun	0.004730	0.004919	1.040	0.0271	-
+skirting12	512	floor by the east wall	lamp	0.554688	0.560784	1.011	0.0009	-
+skirting12	512	floor by the south wall	sky	0.061279	0.062958	1.027	0.0168	-
+skirting12	512	floor by the south wall	sun	0.005554	0.006440	1.160	0.0164	-
+skirting12	512	floor by the south wall	lamp	0.597656	0.631049	1.056	0.0019	-
+skirting12	512	floor by the north wall	sky	0.034180	0.039742	1.163	0.0239	-
+skirting12	512	floor by the north wall	sun	0.005798	0.006152	1.061	0.0160	-
+skirting12	512	floor by the north wall	lamp	0.652344	0.652585	1.000	0.0022	-
+tiles30	512	lowest tile, in the sun	sky	0.094238	0.071799	0.762	0.0321	#3
+tiles30	512	lowest tile, in the sun	sun	0.213867	0.163529	0.765	0.0019	#3
+tiles30	512	lowest tile, in the sun	lamp	0.949219	0.725474	0.764	0.0031	#3
+tiles30	512	lowest tile, in the shade	sky	0.056641	0.043516	0.768	0.0355	#3
+tiles30	512	lowest tile, in the shade	sun	0.007660	0.005999	0.783	0.0473	#3
+tiles30	512	lowest tile, in the shade	lamp	0.632812	0.485480	0.767	0.0224	#3
+tiles30	512	highest tile, in the sun	sky	0.078613	0.060505	0.770	0.0281	#3
+tiles30	512	highest tile, in the sun	sun	0.213867	0.151797	0.710	0.0170	#3
+tiles30	512	highest tile, in the sun	lamp	0.808594	0.616645	0.763	0.0155	#3
+tiles30	512	highest tile, in the shade	sky	0.069824	0.051990	0.745	0.0488	#3
+tiles30	512	highest tile, in the shade	sun	0.006042	0.004556	0.754	0.0463	#3
+tiles30	512	highest tile, in the shade	lamp	0.667969	0.502347	0.752	0.0338	#3
+tiles30	512	step of 1.1 mm, in the sun	sky	1.006452	1.012922	1.006	0.0159	-
+tiles30	512	step of 1.1 mm, in the sun	sun	1.000000	0.999165	0.999	0.0058	-
+tiles30	512	step of 1.1 mm, in the sun	lamp	1.005181	1.005312	1.000	0.0075	-
+finish10	256	floor by the west wall	sky	0.055420	0.059206	1.068	0.0383	-
+finish10	256	floor by the west wall	sun	0.006561	0.012809	1.952	0.0215	-
+finish10	256	floor by the west wall	lamp	0.558594	0.595548	1.066	0.0037	-
+finish10	256	floor by the east wall	sky	0.054932	0.048587	0.884	0.0432	-
+finish10	256	floor by the east wall	sun	0.004700	0.004399	0.936	0.0746	-
+finish10	256	floor by the east wall	lamp	0.554688	0.507162	0.914	0.0078	-
+finish10	256	floor by the south wall	sky	0.061523	0.058292	0.947	0.0261	-
+finish10	256	floor by the south wall	sun	0.005493	0.005836	1.062	0.0501	-
+finish10	256	floor by the south wall	lamp	0.597656	0.592856	0.992	0.0080	-
+finish10	256	floor by the north wall	sky	0.034424	0.046301	1.345	0.0508	-
+finish10	256	floor by the north wall	sun	0.005890	0.006854	1.164	0.0562	-
+finish10	256	floor by the north wall	lamp	0.656250	0.691136	1.053	0.0040	-
+finish10	256	floor 5 cm from the west wall	sky	0.056641	0.059206	1.045	0.0408	-
+finish10	256	floor 5 cm from the west wall	sun	0.007355	0.012809	1.742	0.0123	-
+finish10	256	floor 5 cm from the west wall	lamp	0.570312	0.595548	1.044	0.0104	-
+finish10	256	foot of the west wall	sky	0.054932	0.058703	1.069	0.0601	-
+finish10	256	foot of the west wall	sun	0.006012	0.010825	1.801	0.0274	-
+finish10	256	foot of the west wall	lamp	0.515625	0.541197	1.050	0.0067	-
+finish10	512	floor by the west wall	sky	0.055420	0.053048	0.957	0.0242	-
+finish10	512	floor by the west wall	sun	0.006561	0.007994	1.218	0.0235	-
+finish10	512	floor by the west wall	lamp	0.558594	0.539085	0.965	0.0038	-
+finish10	512	floor by the east wall	sky	0.054932	0.057480	1.046	0.0121	-
+finish10	512	floor by the east wall	sun	0.004700	0.005113	1.088	0.0389	-
+finish10	512	floor by the east wall	lamp	0.554688	0.575385	1.037	0.0023	-
+finish10	512	floor by the south wall	sky	0.061523	0.061563	1.001	0.0272	-
+finish10	512	floor by the south wall	sun	0.005493	0.006303	1.147	0.0197	-
+finish10	512	floor by the south wall	lamp	0.597656	0.620999	1.039	0.0020	-
+finish10	512	floor by the north wall	sky	0.034424	0.040225	1.169	0.0147	-
+finish10	512	floor by the north wall	sun	0.005890	0.006323	1.074	0.0150	-
+finish10	512	floor by the north wall	lamp	0.656250	0.660387	1.006	0.0021	-
+finish10	512	floor 5 cm from the west wall	sky	0.056641	0.054213	0.957	0.0239	-
+finish10	512	floor 5 cm from the west wall	sun	0.007355	0.008913	1.212	0.0209	-
+finish10	512	floor 5 cm from the west wall	lamp	0.570312	0.548497	0.962	0.0104	-
+finish10	512	foot of the west wall	sky	0.054932	0.056906	1.036	0.0185	-
+finish10	512	foot of the west wall	sun	0.006012	0.009944	1.654	0.0263	-
+finish10	512	foot of the west wall	lamp	0.515625	0.539305	1.046	0.0064	-
+sealed10	256	floor by the west wall	sky	0.000000	0.000000	-	0.0000	-
+sealed10	256	floor by the west wall	sun	0.000000	0.000000	-	0.0000	-
+sealed10	256	floor by the east wall	sky	0.000000	0.000000	-	0.0000	-
+sealed10	256	floor by the east wall	sun	0.000000	0.000000	-	0.0000	-
+sealed10	256	floor by the south wall	sky	0.000000	0.000000	-	0.0000	-
+sealed10	256	floor by the south wall	sun	0.000000	0.000000	-	0.0000	-
+sealed10	256	floor by the north wall	sky	0.000000	0.000000	-	0.0000	-
+sealed10	256	floor by the north wall	sun	0.000000	0.000000	-	0.0000	-
+sealed10	256	whole floor	sky	0.000000	0.000000	-	0.0000	-
+sealed10	256	whole floor	sun	0.000000	0.000000	-	0.0000	-
+sealed10	512	floor by the west wall	sky	0.000000	0.000000	-	0.0000	-
+sealed10	512	floor by the west wall	sun	0.000000	0.000000	-	0.0000	-
+sealed10	512	floor by the east wall	sky	0.000000	0.000000	-	0.0000	-
+sealed10	512	floor by the east wall	sun	0.000000	0.000000	-	0.0000	-
+sealed10	512	floor by the south wall	sky	0.000000	0.000000	-	0.0000	-
+sealed10	512	floor by the south wall	sun	0.000000	0.000000	-	0.0000	-
+sealed10	512	floor by the north wall	sky	0.000000	0.000000	-	0.0000	-
+sealed10	512	floor by the north wall	sun	0.000000	0.000000	-	0.0000	-
+sealed10	512	whole floor	sky	0.000000	0.000000	-	0.0000	-
+sealed10	512	whole floor	sun	0.000000	0.000000	-	0.0000	-
+terrace15	256	floor by the west wall	sky	0.055176	0.053345	0.967	0.0244	-
+terrace15	256	floor by the west wall	sun	0.006622	0.009138	1.380	0.0432	-
+terrace15	256	floor by the west wall	lamp	0.558594	0.550988	0.986	0.0072	-
+terrace15	256	floor by the east wall	sky	0.054932	0.055880	1.017	0.0468	-
+terrace15	256	floor by the east wall	sun	0.004761	0.004660	0.979	0.0660	-
+terrace15	256	floor by the east wall	lamp	0.558594	0.548888	0.983	0.0110	-
+terrace15	256	floor by the south wall	sky	0.061523	0.052240	0.849	0.0465	-
+terrace15	256	floor by the south wall	sun	0.005554	0.005527	0.995	0.0429	-
+terrace15	256	floor by the south wall	lamp	0.597656	0.559728	0.937	0.0072	-
+terrace15	256	floor by the north wall	sky	0.034180	0.044493	1.302	0.0322	-
+terrace15	256	floor by the north wall	sun	0.005859	0.006535	1.115	0.0711	-
+terrace15	256	floor by the north wall	lamp	0.656250	0.679702	1.036	0.0028	-
+terrace15	256	terrace by the west wall	sky	0.695312	0.725945	1.044	0.0019	-
+terrace15	256	terrace by the west wall	sun	0.001518	0.012803	8.434	0.0297	-
+terrace15	256	terrace by the west wall	lamp	0.000000	0.000000	-	0.0000	-
+terrace15	256	terrace by the south wall	sky	0.695312	0.726717	1.045	0.0013	-
+terrace15	256	terrace by the south wall	sun	0.000062	0.000147	2.371	0.3229	-
+terrace15	256	terrace by the south wall	lamp	0.000000	0.000000	-	0.0000	-
+terrace15	512	floor by the west wall	sky	0.055176	0.058709	1.064	0.0145	-
+terrace15	512	floor by the west wall	sun	0.006622	0.009609	1.451	0.0194	-
+terrace15	512	floor by the west wall	lamp	0.558594	0.587717	1.052	0.0026	-
+terrace15	512	floor by the east wall	sky	0.054932	0.056188	1.023	0.0230	-
+terrace15	512	floor by the east wall	sun	0.004761	0.005023	1.055	0.0350	-
+terrace15	512	floor by the east wall	lamp	0.558594	0.565934	1.013	0.0110	-
+terrace15	512	floor by the south wall	sky	0.061523	0.063555	1.033	0.0106	-
+terrace15	512	floor by the south wall	sun	0.005554	0.006463	1.164	0.0191	-
+terrace15	512	floor by the south wall	lamp	0.597656	0.634743	1.062	0.0012	-
+terrace15	512	floor by the north wall	sky	0.034180	0.041614	1.217	0.0131	-
+terrace15	512	floor by the north wall	sun	0.005859	0.006411	1.094	0.0175	-
+terrace15	512	floor by the north wall	lamp	0.656250	0.670577	1.022	0.0011	-
+terrace15	512	terrace by the west wall	sky	0.695312	0.667233	0.960	0.0023	-
+terrace15	512	terrace by the west wall	sun	0.001518	0.007386	4.866	0.0331	-
+terrace15	512	terrace by the west wall	lamp	0.000000	0.000000	-	0.0000	-
+terrace15	512	terrace by the south wall	sky	0.695312	0.719417	1.035	0.0012	-
+terrace15	512	terrace by the south wall	sun	0.000062	0.000132	2.129	0.2635	-
+terrace15	512	terrace by the south wall	lamp	0.000000	0.000000	-	0.0000	-
+plain	256	floor by the west wall	sky	0.054932	0.056549	1.029	0.0249	-
+plain	256	floor by the west wall	sun	0.006531	0.009071	1.389	0.0383	-
+plain	256	floor by the west wall	lamp	0.554688	0.573039	1.033	0.0059	-
+plain	256	floor by the east wall	sky	0.054443	0.058852	1.081	0.0215	-
+plain	256	floor by the east wall	sun	0.004669	0.005229	1.120	0.0701	-
+plain	256	floor by the east wall	lamp	0.550781	0.593692	1.078	0.0023	-
+plain	256	floor by the south wall	sky	0.061035	0.055435	0.908	0.0230	-
+plain	256	floor by the south wall	sun	0.005463	0.005843	1.070	0.0442	-
+plain	256	floor by the south wall	lamp	0.593750	0.576602	0.971	0.0045	-
+plain	256	floor by the north wall	sky	0.033447	0.041321	1.235	0.0303	-
+plain	256	floor by the north wall	sun	0.005737	0.006388	1.113	0.0372	-
+plain	256	floor by the north wall	lamp	0.648438	0.665617	1.026	0.0039	-
+plain	256	floor, in the sun	sky	0.092285	0.091515	0.992	0.0246	-
+plain	256	floor, in the sun	sun	0.213867	0.213837	1.000	0.0002	-
+plain	256	floor, in the sun	lamp	0.902344	0.898147	0.995	0.0046	-
+plain	256	floor, in the shade	sky	0.062256	0.061041	0.980	0.0359	-
+plain	256	floor, in the shade	sun	0.005585	0.005724	1.025	0.0433	-
+plain	256	floor, in the shade	lamp	0.613281	0.610724	0.996	0.0051	-
+plain	256	ceiling, middle	sky	0.080078	0.079827	0.997	0.0107	-
+plain	256	ceiling, middle	sun	0.016113	0.015841	0.983	0.0302	-
+plain	256	ceiling, middle	lamp	3.187500	2.952783	0.926	0.0013	-
+plain	256	south wall, middle	sky	0.094727	0.093727	0.989	0.0169	-
+plain	256	south wall, middle	sun	0.014404	0.014464	1.004	0.0250	-
+plain	256	south wall, middle	lamp	0.984375	0.976764	0.992	0.0029	-
+plain	256	wall beside the window	sky	0.046631	0.045541	0.977	0.0522	-
+plain	256	wall beside the window	sun	0.014343	0.013949	0.973	0.0476	-
+plain	256	wall beside the window	lamp	0.886719	0.845425	0.953	0.0084	-
+plain	512	floor by the west wall	sky	0.054932	0.056439	1.027	0.0148	-
+plain	512	floor by the west wall	sun	0.006531	0.008332	1.276	0.0166	-
+plain	512	floor by the west wall	lamp	0.554688	0.569685	1.027	0.0033	-
+plain	512	floor by the east wall	sky	0.054443	0.056764	1.043	0.0153	-
+plain	512	floor by the east wall	sun	0.004669	0.005093	1.091	0.0354	-
+plain	512	floor by the east wall	lamp	0.550781	0.570012	1.035	0.0025	-
+plain	512	floor by the south wall	sky	0.061035	0.062990	1.032	0.0126	-
+plain	512	floor by the south wall	sun	0.005463	0.006434	1.178	0.0198	-
+plain	512	floor by the south wall	lamp	0.593750	0.629217	1.060	0.0012	-
+plain	512	floor by the north wall	sky	0.033447	0.040224	1.203	0.0264	-
+plain	512	floor by the north wall	sun	0.005737	0.006319	1.101	0.0143	-
+plain	512	floor by the north wall	lamp	0.648438	0.663939	1.024	0.0025	-
+plain	512	floor, in the sun	sky	0.092285	0.091654	0.993	0.0113	-
+plain	512	floor, in the sun	sun	0.213867	0.213867	1.000	0.0000	-
+plain	512	floor, in the sun	lamp	0.902344	0.898563	0.996	0.0017	-
+plain	512	floor, in the shade	sky	0.062256	0.061891	0.994	0.0203	-
+plain	512	floor, in the shade	sun	0.005585	0.005591	1.001	0.0436	-
+plain	512	floor, in the shade	lamp	0.613281	0.615730	1.004	0.0041	-
+plain	512	ceiling, middle	sky	0.080078	0.080600	1.007	0.0260	-
+plain	512	ceiling, middle	sun	0.016113	0.016169	1.003	0.0144	-
+plain	512	ceiling, middle	lamp	3.187500	3.004285	0.943	0.0007	-
+plain	512	south wall, middle	sky	0.094727	0.094365	0.996	0.0143	-
+plain	512	south wall, middle	sun	0.014404	0.014292	0.992	0.0085	-
+plain	512	south wall, middle	lamp	0.984375	0.978027	0.994	0.0016	-
+plain	512	wall beside the window	sky	0.046631	0.045407	0.974	0.0342	-
+plain	512	wall beside the window	sun	0.014343	0.013933	0.971	0.0257	-
+plain	512	wall beside the window	lamp	0.886719	0.845357	0.953	0.0060	-
+slabs	256	joint, in the sun	sky	1.000000	1.001896	1.002	0.0237	-
+slabs	256	joint, in the sun	sun	1.000000	1.008840	1.009	0.0067	-
+slabs	256	joint, in the sun	lamp	1.000000	0.999906	1.000	0.0011	-
+slabs	256	joint, in the shade	sky	0.994924	0.996434	1.002	0.0154	-
+slabs	256	joint, in the shade	sun	1.000000	1.009357	1.009	0.0190	-
+slabs	256	joint, in the shade	lamp	1.000000	0.999294	0.999	0.0012	-
+slabs	256	floor by the west wall	sky	0.054932	0.059927	1.091	0.0435	-
+slabs	256	floor by the west wall	sun	0.006531	0.009610	1.471	0.0548	-
+slabs	256	floor by the west wall	lamp	0.554688	0.582062	1.049	0.0059	-
+slabs	256	floor by the east wall	sky	0.054932	0.050898	0.927	0.0551	-
+slabs	256	floor by the east wall	sun	0.004669	0.004534	0.971	0.0523	-
+slabs	256	floor by the east wall	lamp	0.550781	0.531201	0.964	0.0077	-
+slabs	512	joint, in the sun	sky	1.000000	1.000942	1.001	0.0148	-
+slabs	512	joint, in the sun	sun	1.000000	1.006099	1.006	0.0050	-
+slabs	512	joint, in the sun	lamp	1.000000	1.000120	1.000	0.0004	-
+slabs	512	joint, in the shade	sky	0.994924	1.000123	1.005	0.0174	-
+slabs	512	joint, in the shade	sun	1.000000	1.003931	1.004	0.0197	-
+slabs	512	joint, in the shade	lamp	1.000000	0.999956	1.000	0.0005	-
+slabs	512	floor by the west wall	sky	0.054932	0.057700	1.050	0.0117	-
+slabs	512	floor by the west wall	sun	0.006531	0.008626	1.321	0.0201	-
+slabs	512	floor by the west wall	lamp	0.554688	0.581459	1.048	0.0023	-
+slabs	512	floor by the east wall	sky	0.054932	0.057000	1.038	0.0175	-
+slabs	512	floor by the east wall	sun	0.004669	0.005074	1.087	0.0178	-
+slabs	512	floor by the east wall	lamp	0.550781	0.574100	1.042	0.0023	-

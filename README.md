@@ -288,6 +288,7 @@ It does not establish identical GPU output.
 
 Run `npm ci`, then `npm test` to build TypeScript and run the tests including all three README examples.
 Run `cargo test --locked --release` and `cargo build --locked --release` for the native crate.
+After a change to `worldFilter`, compare all [filter scenes] with `scripts/filter-scenes.sh`.
 Set `LIGHTBAKE_BINARY` to the resulting lightbake-native executable for source CLI use.
 Local platform links lack binaries. Set `LIGHTBAKE_BASISU` to an HDR and Zstandard capable basisu
 or put it on PATH.
@@ -313,6 +314,7 @@ Platform packages carry Basis Universal and Zstandard notices under `licenses/ba
 [native tests]: https://github.com/aich-live/aich-lightbake/tree/main/crates/baker
 [Cycles calibration]: https://github.com/aich-live/aich-lightbake/blob/main/lab/lamp.py
 [measurements]: https://github.com/aich-live/aich-lightbake/blob/main/docs/measurements.md
+[filter scenes]: https://github.com/aich-live/aich-lightbake/blob/main/docs/filter-scenes.md
 [prepared jobs]: https://github.com/aich-live/aich-lightbake/blob/main/crates/baker/README.md#prepared-scene-jobs
 [digest fixture]: https://github.com/aich-live/aich-lightbake/blob/main/lab/digest.mjs
 [provenance]: https://github.com/aich-live/aich-lightbake/blob/main/PROVENANCE.md
