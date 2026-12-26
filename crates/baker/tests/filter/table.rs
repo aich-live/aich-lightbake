@@ -164,7 +164,7 @@ pub fn line(key: &Key, row: &Row, stored: &Stored) -> String {
     let (scene, atlas, place, group) = key;
     let verdict = stored.judge(row);
     format!(
-        "{scene:<15}{atlas:>4}  {place:<29}{group:<8}{:>10.4}{:>10.4}{:>8}{:>8}  {verdict:<9}{}",
+        "{scene:<15}{atlas:>4}  {place:<31}{group:<8}{:>10.4}{:>10.4}{:>8}{:>8}  {verdict:<9}{}",
         row.open,
         row.filtered,
         row.ratio(),
@@ -175,7 +175,7 @@ pub fn line(key: &Key, row: &Row, stored: &Stored) -> String {
 
 pub fn heading() -> String {
     format!(
-        "{:<15}{:>4}  {:<29}{:<8}{:>10}{:>10}{:>8}{:>8}  {:<9}{}",
+        "{:<15}{:>4}  {:<31}{:<8}{:>10}{:>10}{:>8}{:>8}  {:<9}{}",
         "scene", "map", "place", "light", "open", "filtered", "ratio", "stored", "verdict", "known"
     )
 }

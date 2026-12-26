@@ -78,5 +78,8 @@ keeps the random numbers, so a larger change comes from the filter.
 
 - The figures hold for these texel positions. Another atlas layout moves them, so a change to
   packing or sampling needs new stored figures before the filter is judged.
+- With the default `"fillBuried": true`, 0.2.0 leaves the tolerance at 47 rows of `cupboard` and
+  `skirting12`, and at none of `finish10`, `sealed10` and `terrace15`. At width 256 the front of the
+  skirting board has a lamp ratio of 1.05 then, not 0.76.
 - The filter reaches 0.3 m. It softens the edge of a sun patch and the shade in a corner in every
   room, `plain` included. These shifts name no issue.
