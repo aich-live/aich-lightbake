@@ -9,20 +9,20 @@ a second, low sun.
 
 The room is 4 × 2.6 × 3 m with one window of 2 × 1.2 m. The walls and slabs are 15 cm thick.
 
-| Scene | What it shows | Known ratios in 0.2.0 |
-| --- | --- | --- |
-| `cupboard` | Two 18 mm doors, 1.5 mm in front of a frame. A strip of frame 4 cm wide lies open between the doors. | 0.63 to 1.35 |
-| `architrave12` | Door architraves 12 mm thick, with the edge of a sun patch 5 to 8 cm beside theirs. | 0.15 to 1.10 |
-| `architrave18` | The same, 18 mm thick. | 0.79 to 1.23 |
-| `panels9` | A rug and two wall boards 9 mm thick, with the edge of a sun patch 6 cm beside theirs. | 0.70 to 1.54 |
-| `panels11` | The same, 11 mm thick. A rule with a limit near 1 cm gives the two rooms different figures. | 0.64 to 1.43 |
-| `skirting12` | A skirting board 12 mm thick and 8 cm high on all walls. | 0.75 to 1.32 |
-| `tiles30` | Floor tiles of 30 cm whose tops differ by up to 1.9 mm. | 0.71 to 0.78 |
-| `finish10` | Three walls with a 10 mm finish. The floor slab runs on below the walls. | |
-| `sealed10` | The same finish in a room without an opening. All light on its floor is a fault. | |
-| `terrace15` | The floor slab runs on outdoors. A 15 mm skirting board stands inside. | |
-| `plain` | The room without a thin part. | |
-| `slabs` | A floor of two slabs that meet in one plane. | |
+| Scene | What it shows | Known ratios in 0.2.0 | Issue |
+| --- | --- | --- | --- |
+| `cupboard` | Two 18 mm doors, 1.5 mm in front of a frame. A strip of frame 4 cm wide lies open between the doors. | 0.63 to 1.35 | [#3] |
+| `architrave12` | Door architraves 12 mm thick, with the edge of a sun patch 5 to 8 cm beside theirs. | 0.15 to 1.10 | [#3] |
+| `architrave18` | The same, 18 mm thick. | 0.79 to 1.23 | [#3] |
+| `panels9` | A rug and two wall boards 9 mm thick, with the edge of a sun patch 6 cm beside theirs. | 0.70 to 1.54 | [#3] |
+| `panels11` | The same, 11 mm thick. A rule with a limit near 1 cm gives the two rooms different figures. | 0.64 to 1.43 | [#3] |
+| `skirting12` | A skirting board 12 mm thick and 8 cm high on all walls. | 0.75 to 1.32 | [#3] |
+| `tiles30` | Floor tiles of 30 cm whose tops differ by up to 1.9 mm. | 0.71 to 0.78 | [#3] |
+| `finish10` | Three walls with a 10 mm finish. The floor slab runs on below the walls. | 1.22 and 1.95 | [#6] |
+| `sealed10` | The same finish in a room without an opening. All light on its floor is a fault. | | |
+| `terrace15` | The floor slab runs on outdoors. A 15 mm skirting board stands inside. | 4.87 and 8.43 | [#6] |
+| `plain` | The room without a thin part. | | |
+| `slabs` | A floor of two slabs that meet in one plane. | | |
 
 The rooms are baked at atlas widths 256 and 512, with texels of about 8 and 4 cm. The joints
 between the tiles need 512.
@@ -54,8 +54,8 @@ width 256, compared with the stored light without the filter. A debug build skip
 - At a place named after an *edge*, *joint* or *step* both values are contrasts: light on the
   part divided by light on the surface beside it, each over a strip from 1 to 3 cm from the edge.
   A wrong contrast is a visible line.
-- **known** names the issue for a fault of 0.2.0: a place at a thin part where the shift is larger
-  than the tolerance.
+- **known** names the issue for a fault of 0.2.0 where the shift is larger than the tolerance:
+  [#3] at thin parts, and [#6] for the sun in two shaded strips.
 
 ## Better or worse
 
@@ -64,6 +64,9 @@ filter, as in `sealed10`, it is the filtered light itself. A row is **better** w
 smaller than the stored one by more than the tolerance, **worse** when it is larger by more than
 the tolerance, and otherwise the **same**. Any worse row fails the run. A change is better when it
 improves rows that name an issue and makes no row worse.
+
+The stored figures come from x86_64 Linux: on other platforms the table is printed and no row fails
+the run, until a run there shows the same figures within the tolerance.
 
 The tolerance of a row is measured. The packed atlas is baked in nine other positions of a larger
 atlas. The texels cover the same areas there and get other random numbers. The tolerance is the
@@ -80,6 +83,10 @@ keeps the random numbers, so a larger change comes from the filter.
   packing or sampling needs new stored figures before the filter is judged.
 - With the default `"fillBuried": true`, 0.2.0 leaves the tolerance at 47 rows of `cupboard` and
   `skirting12`, and at none of `finish10`, `sealed10` and `terrace15`. At width 256 the front of the
-  skirting board has a lamp ratio of 1.05 then, not 0.76.
+  skirting board has a lamp ratio of 1.05 then, not 0.76. So part of what is marked [#3] in
+  these two rooms depends on `fillBuried`.
 - The filter reaches 0.3 m. It softens the edge of a sun patch and the shade in a corner in every
-  room, `plain` included. These shifts name no issue.
+  room, `plain` included. Of these shifts only the two in [#6] name an issue.
+
+[#3]: https://github.com/aich-live/aich-lightbake/issues/3
+[#6]: https://github.com/aich-live/aich-lightbake/issues/6

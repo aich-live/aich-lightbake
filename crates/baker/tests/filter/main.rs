@@ -12,6 +12,7 @@ mod thin;
 use bake::{Run, Tile};
 use place::Place;
 use room::Scene;
+use std::io::Write;
 use std::time::Instant;
 use table::{Key, Row, Stored};
 
@@ -84,19 +85,32 @@ fn find<'a>(stored: &'a [(Key, Stored)], key: &Key) -> &'a Stored {
     &row.unwrap_or_else(|| panic!("no stored row for {key:?}")).1
 }
 
-/// Print every row with its verdict. No row may be worse.
+/// The stored figures come from this platform.
+const MEASURED: bool = cfg!(all(target_os = "linux", target_arch = "x86_64"));
+
+/// Print a line. On other platforms it shows even if the test passes.
+fn show(line: &str) {
+    if MEASURED {
+        println!("{line}");
+    } else {
+        let mut out = std::io::stdout().lock();
+        writeln!(out, "{line}").unwrap();
+    }
+}
+
+/// Print every row with its verdict. No row may be worse on the measured platform.
 fn compare(rows: &[(Key, Row)]) {
     let stored = table::parse(REFERENCE);
     let mut count = [0; 3];
-    println!("{}", table::heading());
+    show(&table::heading());
     for (key, row) in rows {
         let old = find(&stored, key);
-        println!("{}", table::line(key, row, old));
+        show(&table::line(key, row, old));
         count[old.judge(row) as usize] += 1;
     }
     let [better, same, worse] = count;
-    println!("{better} better, {same} same, {worse} worse");
-    assert_eq!(worse, 0, "places that are worse");
+    show(&format!("{better} better, {same} same, {worse} worse"));
+    assert!(worse == 0 || !MEASURED, "{worse} places are worse");
 }
 
 #[test]
@@ -134,7 +148,7 @@ fn stored_rows_match_the_scenes() {
 
 fn issue(scene: &Scene, key: &Key) -> Option<&'static str> {
     let place = scene.places.iter().find(|place| place.name == key.2);
-    place.unwrap().issue
+    place.unwrap().issue(&key.3)
 }
 
 /// The light without the filter is the stored one, which saves a bake for each scene.

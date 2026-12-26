@@ -1,11 +1,14 @@
 // Thin parts in front of a larger surface, with the edge of a sun patch beside them.
-use super::place::{light, patch, step, Place, Side, X, Y, Z};
+use super::place::{light, patch, step, Fault, Place, Side, X, Y, Z};
 use super::room::*;
 
 // Thin parts blend with the surface near them.
 fn thin(mut places: Vec<Place>) -> Vec<Place> {
     for place in &mut places {
-        place.issue = Some("#3");
+        place.fault = Some(Fault {
+            issue: "#3",
+            group: None,
+        });
     }
     places
 }

@@ -323,7 +323,7 @@ tiles30	512	step of 1.1 mm, in the sun	sky	1.006452	1.012922	1.006	0.0159	-
 tiles30	512	step of 1.1 mm, in the sun	sun	1.000000	0.999165	0.999	0.0058	-
 tiles30	512	step of 1.1 mm, in the sun	lamp	1.005181	1.005312	1.000	0.0075	-
 finish10	256	floor by the west wall	sky	0.055420	0.059206	1.068	0.0383	-
-finish10	256	floor by the west wall	sun	0.006561	0.012809	1.952	0.0215	-
+finish10	256	floor by the west wall	sun	0.006561	0.012809	1.952	0.0215	#6
 finish10	256	floor by the west wall	lamp	0.558594	0.595548	1.066	0.0037	-
 finish10	256	floor by the east wall	sky	0.054932	0.048587	0.884	0.0432	-
 finish10	256	floor by the east wall	sun	0.004700	0.004399	0.936	0.0746	-
@@ -341,7 +341,7 @@ finish10	256	foot of the west wall	sky	0.054932	0.058703	1.069	0.0601	-
 finish10	256	foot of the west wall	sun	0.006012	0.010825	1.801	0.0274	-
 finish10	256	foot of the west wall	lamp	0.515625	0.541197	1.050	0.0067	-
 finish10	512	floor by the west wall	sky	0.055420	0.053048	0.957	0.0242	-
-finish10	512	floor by the west wall	sun	0.006561	0.007994	1.218	0.0235	-
+finish10	512	floor by the west wall	sun	0.006561	0.007994	1.218	0.0235	#6
 finish10	512	floor by the west wall	lamp	0.558594	0.539085	0.965	0.0038	-
 finish10	512	floor by the east wall	sky	0.054932	0.057480	1.046	0.0121	-
 finish10	512	floor by the east wall	sun	0.004700	0.005113	1.088	0.0389	-
@@ -391,7 +391,7 @@ terrace15	256	floor by the north wall	sky	0.034180	0.044493	1.302	0.0322	-
 terrace15	256	floor by the north wall	sun	0.005859	0.006535	1.115	0.0711	-
 terrace15	256	floor by the north wall	lamp	0.656250	0.679702	1.036	0.0028	-
 terrace15	256	terrace by the west wall	sky	0.695312	0.725945	1.044	0.0019	-
-terrace15	256	terrace by the west wall	sun	0.001518	0.012803	8.434	0.0297	-
+terrace15	256	terrace by the west wall	sun	0.001518	0.012803	8.434	0.0297	#6
 terrace15	256	terrace by the west wall	lamp	0.000000	0.000000	-	0.0000	-
 terrace15	256	terrace by the south wall	sky	0.695312	0.726717	1.045	0.0013	-
 terrace15	256	terrace by the south wall	sun	0.000062	0.000147	2.371	0.3229	-
@@ -409,7 +409,7 @@ terrace15	512	floor by the north wall	sky	0.034180	0.041614	1.217	0.0131	-
 terrace15	512	floor by the north wall	sun	0.005859	0.006411	1.094	0.0175	-
 terrace15	512	floor by the north wall	lamp	0.656250	0.670577	1.022	0.0011	-
 terrace15	512	terrace by the west wall	sky	0.695312	0.667233	0.960	0.0023	-
-terrace15	512	terrace by the west wall	sun	0.001518	0.007386	4.866	0.0331	-
+terrace15	512	terrace by the west wall	sun	0.001518	0.007386	4.866	0.0331	#6
 terrace15	512	terrace by the west wall	lamp	0.000000	0.000000	-	0.0000	-
 terrace15	512	terrace by the south wall	sky	0.695312	0.719417	1.035	0.0012	-
 terrace15	512	terrace by the south wall	sun	0.000062	0.000132	2.129	0.2635	-

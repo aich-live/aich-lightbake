@@ -1,12 +1,19 @@
 // Finish layers over solids that meet behind them, and rooms without a thin part.
-use super::place::{light, patch, step, Side, X, Y, Z};
+use super::place::{light, patch, step, Fault, Side, X, Y, Z};
 use super::room::*;
+
+/// The filter lifts the sun in a shaded strip.
+const SHADE: Option<Fault> = Some(Fault {
+    issue: "#6",
+    group: Some("sun"),
+});
 
 // A 10 mm finish on three walls. The floor slab runs on below the walls.
 pub fn finish() -> Scene {
     let mut solids = room();
     solids.extend(&layer(2.6, 0.01)[..3]);
     let mut places: Vec<_> = beside(0.01).into();
+    places[0].fault = SHADE;
     let further = patch(FLOOR, (X, [0.05, 0.07]), [0.3, 2.7]);
     places.push(light("floor 5 cm from the west wall", further));
     let foot = patch((X, 1., 0.01), (Y, [0.01, 0.03]), [0.3, 2.7]);
@@ -47,7 +54,9 @@ pub fn terrace() -> Scene {
     let mut places: Vec<_> = beside(0.015).into();
     let west = patch(FLOOR, (X, [-0.18, -0.16]), [0.3, 2.7]);
     let south = patch(FLOOR, (Z, [3.16, 3.18]), [0.3, 3.7]);
-    places.push(light("terrace by the west wall", west));
+    let mut west = light("terrace by the west wall", west);
+    west.fault = SHADE;
+    places.push(west);
     places.push(light("terrace by the south wall", south));
     Scene {
         name: "terrace15",

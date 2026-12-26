@@ -24,14 +24,30 @@ pub enum Kind {
     Step(Patch, Patch),
 }
 
+/// A known fault of a place.
+#[derive(Clone, Copy)]
+pub struct Fault {
+    pub issue: &'static str,
+    /// The one light group that it shows in, or all.
+    pub group: Option<&'static str>,
+}
+
 pub struct Place {
     pub name: String,
     pub kind: Kind,
-    /// The issue for a known fault here.
-    pub issue: Option<&'static str>,
+    pub fault: Option<Fault>,
 }
 
 impl Place {
+    /// The issue of a known fault in a light group.
+    pub fn issue(&self, group: &str) -> Option<&'static str> {
+        let fault = self.fault?;
+        fault
+            .group
+            .is_none_or(|only| only == group)
+            .then_some(fault.issue)
+    }
+
     /// The rectangles that the value is read from.
     pub fn patches(&self) -> Vec<Patch> {
         match self.kind {
@@ -78,7 +94,7 @@ pub fn light(name: &str, patch: Patch) -> Place {
     Place {
         name: name.into(),
         kind: Kind::Light(patch),
-        issue: None,
+        fault: None,
     }
 }
 
@@ -95,6 +111,6 @@ pub fn step(
     Place {
         name: name.into(),
         kind: Kind::Step(strip(part, -out), strip((part.0, part.1, base), out)),
-        issue: None,
+        fault: None,
     }
 }
