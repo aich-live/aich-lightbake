@@ -35,15 +35,23 @@ fn behind(world: &World, q: &Point, origin: Vec3) -> bool {
     })
 }
 
-fn hidden(world: &World, q: &Point, lit: bool) -> bool {
+// An isolated back face can also belong to a sheet in an unlit room. For this weaker
+// signal, fill only nearby edge cells. A confirmed solid keeps its original search.
+fn reach(world: &World, q: &Point, lit: bool) -> Option<f32> {
+    if q.n == Vec3::ZERO {
+        return None;
+    }
     let origin = q.p + q.n * 0.0005;
-    q.n != Vec3::ZERO && (enclosed(world, origin) || !lit && behind(world, q, origin))
+    if enclosed(world, origin) {
+        return Some(f32::INFINITY);
+    }
+    (!lit && behind(world, q, origin)).then_some(3. * q.step)
 }
 
 // Prefer the same plane. The side of a panel that touches the next one has no such texel
 // and shows through hairline gaps, so it takes the nearest one of any face.
-fn donor(ids: &[usize], points: &[Point], q: &Point) -> Option<usize> {
-    let mut near = [(f32::INFINITY, usize::MAX); 32];
+fn donor(ids: &[usize], points: &[Point], q: &Point, radius: f32) -> Option<usize> {
+    let mut near = [(radius * radius, usize::MAX); 32];
     super::query(ids, points, 0, q.p, &mut near);
     let mut near = near
         .into_iter()
@@ -56,19 +64,18 @@ fn donor(ids: &[usize], points: &[Point], q: &Point) -> Option<usize> {
 
 pub fn fill(world: &World, points: &[Point], lit: &[bool], values: &mut [Vec3]) {
     let count = world.groups.len();
-    let hidden: Vec<bool> = points
+    let radii: Vec<_> = points
         .par_iter()
         .zip(lit)
-        .map(|(q, &lit)| hidden(world, q, lit))
+        .map(|(q, &lit)| reach(world, q, lit))
         .collect();
     let mut ids: Vec<_> = (0..points.len())
-        .filter(|&i| points[i].n != Vec3::ZERO && !hidden[i])
+        .filter(|&i| points[i].n != Vec3::ZERO && radii[i].is_none())
         .collect();
     super::build(&mut ids, points, 0);
     let donors: Vec<_> = (0..points.len())
         .into_par_iter()
-        .filter(|&i| hidden[i])
-        .filter_map(|i| Some((i, donor(&ids, points, &points[i])?)))
+        .filter_map(|i| Some((i, donor(&ids, points, &points[i], radii[i]?)?)))
         .collect();
     // A donor is never hidden, so the order of the copies does not matter.
     for (i, j) in donors {

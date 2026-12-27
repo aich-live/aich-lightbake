@@ -106,3 +106,12 @@ door-to-frame ratios. The finer map measures a directly sampled strip.
 Keep both conditions when changing the atlas layout. Check the sampling before replacing the stored
 figures. The centre counts describe geometry only. The original light comparisons still decide whether
 a filter improves a scene.
+
+## Light in a sealed room
+
+The `bake::sealed_sheet` test places an unlit panel under a single sheet. A lit panel sits outside,
+above a solid roof. The back of the sheet alone is insufficient evidence that the lower panel
+lies inside a solid. In this case the filter searches at most three local texel widths for a
+replacement. A point enclosed by solid geometry still uses the original search, including at
+touching wall and finish layers. The distance bound cannot establish visibility through every
+wall thinner than that distance.

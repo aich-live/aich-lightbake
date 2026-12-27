@@ -166,3 +166,35 @@ fn execute(meshes: &[Mesh], job: &Value) -> (Option<Vec<f32>>, Vec<Vec<u8>>) {
     fs::remove_dir_all(dir).unwrap();
     (uv, groups)
 }
+
+// A single surface facing away from a dark receiver can look like the inside of a solid.
+// The only lit receiver is on the other side of the roof.
+#[test]
+fn sealed_sheet() {
+    use super::place::{patch, X, Y};
+    let scene = super::layers::sealed();
+    let panel = |height| patch((Y, 1., height), (X, [1., 3.]), [0.5, 2.5]);
+    let mut meshes = solids(&scene, "blocker");
+    meshes.push(Mesh {
+        quads: vec![panel(1.5).quad(0.)],
+        color: 0.5,
+        role: "blocker",
+        uv: None,
+    });
+    meshes.push(Mesh {
+        quads: vec![panel(1.).quad(0.), panel(2.8).quad(0.)],
+        color: 0.5,
+        role: "receiver",
+        uv: None,
+    });
+    let job = json!({"worldFilter": {"radius": 0.3}, "maxBounces": 0});
+    let detail = Detail {
+        size: 128,
+        samples: 16,
+    };
+    let map = bake(&scene, meshes, job, detail, super::run(None));
+    let outside = map.mean(&panel(2.8));
+    let inside = map.mean(&panel(1.));
+    assert!(outside[0] > 0.1);
+    assert_eq!(inside, vec![0.; scene.groups.len()]);
+}
