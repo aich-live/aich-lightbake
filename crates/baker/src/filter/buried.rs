@@ -155,6 +155,23 @@ mod tests {
     }
 
     #[test]
+    fn a_distant_plane_cannot_displace_a_nearby_edge_in_a_bounded_search() {
+        let points = [(0., Vec3::X), (0.02, Vec3::Z), (0.04, Vec3::X)].map(|(y, n)| Point {
+            p: Vec3::Y * y,
+            n,
+            step: 0.01,
+            index: 0,
+            owner: None,
+        });
+        let mut ids = [1, 2];
+        super::super::build(&mut ids, &points, 0);
+        let q = &points[0];
+        assert_eq!(donor(&ids, &points, q, q.step), None);
+        assert_eq!(donor(&ids, &points, q, 3. * q.step), Some(1));
+        assert_eq!(donor(&ids, &points, q, f32::INFINITY), Some(2));
+    }
+
+    #[test]
     fn rooms_and_single_sheets_hide_nothing() {
         assert_eq!(run(shell(false), true), Vec3::ZERO);
         assert_eq!(run(shell(false), false), Vec3::ZERO);

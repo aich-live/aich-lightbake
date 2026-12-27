@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 (2026-12-27)
+
+- Keep a sealed room dark when it contains a single sheet. If a back face is the only
+  evidence that a dark texel is hidden, `worldFilter` can copy light only from within three
+  local texel widths. The search inside confirmed solids is unchanged.
+- Compare the filter in twelve scenes at two atlas resolutions. Thin parts and shaded
+  strips still have the limitations described in the
+  [scene measurements](https://github.com/aich-live/aich-lightbake/blob/v0.2.1/docs/filter-scenes.md).
+
 ## 0.2.0
 
 - Report unknown fields by name in prepared jobs and light groups.
