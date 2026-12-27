@@ -181,6 +181,44 @@ fn full_set() {
     compare(&rows);
 }
 
+/// Compare one shaded strip at several texel widths without updating the reference table.
+#[test]
+#[ignore = "takes minutes, run scripts/filter-scenes.sh --shade"]
+fn shaded_strips() {
+    let names = chosen();
+    let mut count = 0;
+    println!("scene map radius open filtered ratio");
+    for (scene, strip) in [
+        (layers::terrace(), "terrace by the west wall"),
+        (layers::finish(), "floor by the west wall"),
+        (layers::plain(), "floor by the west wall"),
+    ] {
+        if !names.iter().any(|name| name == scene.name) {
+            continue;
+        }
+        let sun = scene.groups.iter().position(|(g, _)| *g == "sun").unwrap();
+        let place = scene.places.iter().position(|p| p.name == strip).unwrap();
+        let patch = scene.places[place].patches();
+        assert_eq!(patch.len(), 1);
+        let run = run(None);
+        let open = bake::open(&scene, run)[place * scene.groups.len() + sun];
+        assert!(open > 0. && open.is_finite());
+        for size in [256, 512, 1024] {
+            for radius in [0.3, 0.15, 0.075] {
+                let map = bake::room_at_radius(&scene, size, run, radius);
+                let lit = map.mean(&patch[0])[sun];
+                assert!(lit.is_finite() && lit >= 0.);
+                let row = Row::new([open, lit]);
+                let ratio = row.ratio();
+                let name = scene.name;
+                println!("{name} {size} {radius:.3} {open:.6} {lit:.6} {ratio}");
+                count += 1;
+            }
+        }
+    }
+    assert!(count > 0);
+}
+
 /// Replace the stored rows of the chosen scenes by the figures of the current filter.
 #[test]
 #[ignore = "changes the stored figures, run scripts/filter-scenes.sh --record"]

@@ -79,7 +79,11 @@ pub fn layout(scene: &Scene, size: usize, run: Run) -> Map {
 }
 
 pub fn room(scene: &Scene, size: usize, run: Run) -> Map {
-    let job = json!({"fillBuried": false, "worldFilter": {"radius": 0.3}});
+    room_at_radius(scene, size, run, 0.3)
+}
+
+pub fn room_at_radius(scene: &Scene, size: usize, run: Run, radius: f64) -> Map {
+    let job = json!({"fillBuried": false, "worldFilter": {"radius": radius}});
     let samples = SAMPLES;
     let meshes = solids(scene, "receiver");
     bake(scene, meshes, job, Detail { size, samples }, run)
