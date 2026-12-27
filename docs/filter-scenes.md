@@ -115,3 +115,38 @@ lies inside a solid. In this case the filter searches at most three local texel 
 replacement. A point enclosed by solid geometry still uses the original search, including at
 touching wall and finish layers. The distance bound cannot establish visibility through every
 wall thinner than that distance.
+
+## Shaded strips near the west wall
+
+To reproduce [#6], run `scripts/filter-scenes.sh --shade` for all three scenes or
+`scripts/filter-scenes.sh --shade terrace15` for one. The command takes minutes and leaves
+`reference.tsv` unchanged. The ordinary comparison still uses 30 cm and the original atlas widths.
+
+The strip is 1 to 3 cm from the west wall. It is outside in `terrace15` and inside in `finish10`
+and `plain`. The latter two have a 10 mm wall finish and no finish respectively. The measurements
+use the sun group, 256 samples per filtered texel and `fillBuried: false`. The probe is the same
+unfiltered 1,024-sample reading for all nine settings in each scene.
+
+The three right columns show filtered light divided by the probe reading on Linux x86-64.
+A value of 1 means agreement. Width is in texels and the column headings give the filter radius.
+
+| Scene | Width | Probe | 30 cm | 15 cm | 7.5 cm |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| terrace15 | 256 | 0.001518 | 8.434 | 3.966 | 2.411 |
+| terrace15 | 512 | 0.001518 | 4.866 | 1.669 | 1.246 |
+| terrace15 | 1024 | 0.001518 | 4.825 | 1.648 | 1.258 |
+| finish10 | 256 | 0.006561 | 1.952 | 1.311 | 1.187 |
+| finish10 | 512 | 0.006561 | 1.218 | 0.920 | 0.800 |
+| finish10 | 1024 | 0.006561 | 1.295 | 1.090 | 1.020 |
+| plain | 256 | 0.006531 | 1.389 | 1.092 | 1.055 |
+| plain | 512 | 0.006531 | 1.276 | 1.072 | 1.002 |
+| plain | 1024 | 0.006531 | 1.237 | 1.058 | 0.974 |
+
+At 30 cm, doubling the terrace atlas from 512 to 1024 leaves the ratio near 4.8. At width 512,
+reducing the radius to 7.5 cm brings the terrace ratio down to 1.246, but the strip in `finish10`
+then reads 20% too dark. In `plain` the same setting gives 1.002. A good result in the bare room
+is insufficient to choose a radius for the other two.
+
+Each width uses one packing. The readings include interpolation between texels and can change
+with atlas placement. These measurements do not isolate a single cause or establish a tolerance
+for width 1024. Use the full comparison to judge changes to the filter.
