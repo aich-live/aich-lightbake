@@ -13,6 +13,40 @@ fn thin(mut places: Vec<Place>) -> Vec<Place> {
     places
 }
 
+/// The same physical opening exercises two different sampling conditions in the stored benchmark.
+#[test]
+fn cupboard_sampling() {
+    let scene = cupboard();
+    let strip = scene.places[0].patches()[0];
+    let [.., left, right] = scene.solids.as_slice() else {
+        panic!("missing cupboard doors");
+    };
+    let mut gap = strip;
+    gap.lo[X] = left.hi[X];
+    gap.hi[X] = right.lo[X];
+    assert!(gap.lo[X] < strip.lo[X] && gap.hi[X] > strip.hi[X]);
+
+    let mut counts = vec![];
+    for &size in scene.sizes {
+        let map = super::bake::layout(&scene, size, super::run(None));
+        let open = map.centres(&gap);
+        let measured = map.centres(&strip);
+        println!("cupboard {size}: {open} centres in the gap, {measured} in the measurement strip");
+        assert!(measured <= open);
+        counts.push((open, measured));
+    }
+    assert_eq!(counts.len(), 2);
+    assert_eq!(
+        counts[0],
+        (0, 0),
+        "the coarse fixture must exercise a missed gap"
+    );
+    assert!(
+        counts[1].1 > 0,
+        "the fine fixture must sample the strip directly"
+    );
+}
+
 // Two 18 mm doors 1.5 mm in front of a frame. Sun on the doors for x 0.52 to 2.49, y 0.18 to 1.34.
 pub fn cupboard() -> Scene {
     let mut solids = room();

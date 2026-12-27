@@ -90,3 +90,19 @@ keeps the random numbers, so a larger change comes from the filter.
 
 [#3]: https://github.com/aich-live/aich-lightbake/issues/3
 [#6]: https://github.com/aich-live/aich-lightbake/issues/6
+
+## Sampling the cupboard gap
+
+Run `cargo test --locked --release --test filter -- --exact thin::cupboard_sampling --nocapture`
+to check how the packed atlas samples the frame between the cupboard doors. This check reads the
+packed coordinates before interpolation. One sample and zero bounces suffice to obtain the layout.
+
+The gap is 40 mm wide. Its central 20 mm is the measurement strip, between heights 0.30 and 1.20 m.
+At width 256 there is no texel centre in that part of the gap. At width 512 there are 28 centres in the
+strip on the measured platform. A coarse reading therefore depends on neighbouring texels even with
+more rays per texel. A change that cuts off those neighbours can leave a dark frame and amplify both
+door-to-frame ratios. The finer map measures a directly sampled strip.
+
+Keep both conditions when changing the atlas layout. Check the sampling before replacing the stored
+figures. The centre counts describe geometry only. The original light comparisons still decide whether
+a filter improves a scene.

@@ -71,6 +71,13 @@ pub fn filtered(scene: &Scene, size: usize, run: Run) -> Vec<f32> {
     values(scene, |patch| map.mean(patch))
 }
 
+/// Obtain the same packed coordinates as the filtered map without measuring its light.
+pub fn layout(scene: &Scene, size: usize, run: Run) -> Map {
+    let meshes = solids(scene, "receiver");
+    let detail = Detail { size, samples: 1 };
+    bake(scene, meshes, json!({"maxBounces": 0}), detail, run)
+}
+
 pub fn room(scene: &Scene, size: usize, run: Run) -> Map {
     let job = json!({"fillBuried": false, "worldFilter": {"radius": 0.3}});
     let samples = SAMPLES;

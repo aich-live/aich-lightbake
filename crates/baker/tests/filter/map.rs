@@ -48,14 +48,36 @@ impl Map {
         map[i] as f32 * 2f32.powi(map[i + 3] as i32 - 136)
     }
 
-    /// The bilinear value at a place given in the edges of a quad.
-    pub fn at(&self, group: usize, quad: usize, [s, t]: [f32; 2]) -> f32 {
+    // Integer coordinates denote texel centres.
+    fn pixel(&self, quad: usize, [s, t]: [f32; 2]) -> [f32; 2] {
         let corner = |i: usize, k: usize| self.uv[12 * quad + 2 * i + k];
-        let [u, v] = [0, 1].map(|k| {
+        [0, 1].map(|k| {
             let a = corner(0, k);
             let uv = a + s * (corner(1, k) - a) + t * (corner(5, k) - a);
             uv * self.size as f32 - 0.5
+        })
+    }
+
+    /// Count texel centres in a rectangular patch of an axis-aligned chart, before interpolation.
+    pub fn centres(&self, patch: &Patch) -> usize {
+        let quad = find(&self.quads, patch);
+        let pixels = patch.quad(0.).map(|p| {
+            let st = inside(&self.quads[quad], p.into()).unwrap();
+            self.pixel(quad, st)
         });
+        let count = |axis: usize| {
+            let coords = pixels.map(|p| p[axis]);
+            let low = coords.into_iter().fold(f32::INFINITY, f32::min);
+            let high = coords.into_iter().fold(f32::NEG_INFINITY, f32::max);
+            assert!(coords.iter().all(|&x| x == low || x == high));
+            (high.floor() - low.ceil() + 1.).max(0.) as usize
+        };
+        count(0) * count(1)
+    }
+
+    /// The bilinear value at a place given in the edges of a quad.
+    pub fn at(&self, group: usize, quad: usize, place: [f32; 2]) -> f32 {
+        let [u, v] = self.pixel(quad, place);
         let (x, y, fu, fv) = (u as usize, v as usize, u.fract(), v.fract());
         let row = |y| (1. - fu) * self.texel(group, x, y) + fu * self.texel(group, x + 1, y);
         (1. - fv) * row(y) + fv * row(y + 1)
